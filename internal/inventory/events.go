@@ -37,9 +37,50 @@ type Event struct {
 	Cmdline string
 }
 
+// dropOrphaned removes the pairs of a closed socket with a file and an
+// opened one without (inode 0) that share namespace and tuple.
+func dropOrphaned(opened, closed []Entry) (o, c []Entry) {
+	tuple := func(e *Entry) Key {
+		return Key{NetNS: e.NetNS, Proto: e.Proto, Family: e.Family, Local: e.Local, Remote: e.Remote}
+	}
+	var fileless map[Key]bool
+	for i := range opened {
+		if opened[i].Inode == 0 {
+			if fileless == nil {
+				fileless = make(map[Key]bool)
+			}
+			fileless[tuple(&opened[i])] = true
+		}
+	}
+	if fileless == nil {
+		return opened, closed
+	}
+	orphaned := make(map[Key]bool)
+	for i := range closed {
+		// A listening socket has no peer: it cannot turn into a connection.
+		if e := &closed[i]; e.Inode != 0 && !e.Listening() && fileless[tuple(e)] {
+			orphaned[tuple(e)] = true
+			continue
+		}
+		c = append(c, closed[i])
+	}
+	for i := range opened {
+		if opened[i].Inode == 0 && orphaned[tuple(&opened[i])] {
+			continue
+		}
+		o = append(o, opened[i])
+	}
+	return o, c
+}
+
 // Diff returns the sockets in next but not in prev (opened) and those in
 // prev but not in next (closed), each in display order. Nothing is
 // reported for the first snapshot (prev nil).
+//
+// A socket whose process closed it while the kernel still finishes the
+// connection (FIN-WAIT, LAST-ACK, …) loses its file, so its Key changes
+// from the inode to the tuple. That is one socket living on, not one
+// closing and another opening: such pairs are not reported.
 func Diff(prev, next *Snapshot) (opened, closed []Entry) {
 	if prev == nil || next == nil {
 		return nil, nil
@@ -62,6 +103,7 @@ func Diff(prev, next *Snapshot) (opened, closed []Entry) {
 			closed = append(closed, prev.Entries[i])
 		}
 	}
+	opened, closed = dropOrphaned(opened, closed)
 	byOrder := func(a, b Entry) int {
 		switch {
 		case Less(&a, &b):

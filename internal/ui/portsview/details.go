@@ -117,8 +117,8 @@ func renderDetails(in detailsInput) string {
 			reason := "Docker API not queried (--no-docker)"
 			if snap.DockerErr != nil {
 				reason = snap.DockerErr.Error()
-			} else if c.Runtime == "podman" {
-				reason = "podman containers are identified by ID only"
+			} else if c.Runtime != "" && c.Runtime != "docker" {
+				reason = c.Runtime + " containers are identified by ID only"
 			}
 			kv("Name", tui.Dim("unknown: "+reason))
 		}

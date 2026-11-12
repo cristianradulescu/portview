@@ -199,3 +199,37 @@ func TestParseAuxv(t *testing.T) {
 		t.Error("entries after AT_NULL must be ignored")
 	}
 }
+
+func TestTicksDuration(t *testing.T) {
+	if got := ticksDuration(250, 100); got != 2500*time.Millisecond {
+		t.Errorf("250 ticks = %s, want 2.5s", got)
+	}
+	// Ten years of uptime: ticks × 1e9 does not fit in an int64.
+	const tenYears = 10 * 365 * 24 * 3600
+	if got := ticksDuration(tenYears*100+50, 100); got != tenYears*time.Second+500*time.Millisecond {
+		t.Errorf("ten years = %s", got)
+	}
+	if got := ticksDuration(100, 0); got != time.Second {
+		t.Errorf("unknown HZ falls back to 100: %s", got)
+	}
+}
+
+func TestParseCgroupPathKubernetes(t *testing.T) {
+	const id = "4bf8254b1f0f0123456789abcdef0123456789abcdef0123456789abcdef0123"
+	pod := "/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod1234.slice/"
+	for seg, runtime := range map[string]string{"cri-containerd-" + id + ".scope": "containerd", "crio-" + id + ".scope": "cri-o"} {
+		_, c := ParseCgroupPath(pod + seg)
+		if c.ID != id || c.Runtime != runtime || c.Delegated {
+			t.Errorf("%s: container = %+v, want %s", seg, c, runtime)
+		}
+		if got := RuntimeCLI(c.Runtime); got != "crictl" {
+			t.Errorf("RuntimeCLI(%s) = %s", c.Runtime, got)
+		}
+	}
+	if _, c := ParseCgroupPath(pod + "crio-conmon-" + id + ".scope"); c.ID != "" {
+		t.Errorf("conmon scope is not a container: %+v", c)
+	}
+	if RuntimeCLI("docker") != "docker" || RuntimeCLI("podman") != "podman" || RuntimeCLI("") != "docker" {
+		t.Error("RuntimeCLI for docker/podman")
+	}
+}

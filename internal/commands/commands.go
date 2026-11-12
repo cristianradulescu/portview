@@ -306,9 +306,13 @@ func Unit(u procs.Unit, env Env) []Command {
 
 // Container is how to look at a container.
 func Container(c *inventory.ContainerRef, env Env) []Command {
-	bin := "docker"
-	if c.Runtime == "podman" {
-		bin = "podman"
+	bin := procs.RuntimeCLI(c.Runtime)
+	if bin == "crictl" {
+		// Kubernetes runtimes: crictl talks to the CRI socket, as root.
+		return []Command{
+			{"the container (crictl is the CLI of Kubernetes runtimes)", "sudo crictl ps --id " + Quote(c.ID)},
+			{"its configuration and state", "sudo crictl inspect " + Quote(c.ID)},
+		}
 	}
 	ref := "-- " + Quote(c.Label()) // "--": a name is never an option
 	out := []Command{

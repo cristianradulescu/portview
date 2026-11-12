@@ -96,10 +96,12 @@ func (s *System) systemctl(ctx context.Context, u procs.Unit, verb ...string) (s
 	args := SystemctlArgs(u, os.Geteuid(), s.Users, verb...)
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Stdin = nil // never prompt on the TUI's terminal
+	// isAuthError matches systemctl's English messages.
+	cmd.Env = append(os.Environ(), "LC_ALL=C")
 	out, err := cmd.CombinedOutput()
 	msg := termsafe.String(strings.TrimSpace(string(out)))
-	if len(msg) > 300 {
-		msg = msg[:300] + "…"
+	if r := []rune(msg); len(r) > 300 {
+		msg = string(r[:300]) + "…"
 	}
 	if err != nil {
 		if msg == "" {

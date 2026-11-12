@@ -1,6 +1,7 @@
 package inventory
 
 import (
+	"net/netip"
 	"strconv"
 	"strings"
 
@@ -50,7 +51,8 @@ type Filter struct {
 	OnlyFamily sockets.Family
 	// Text matches case-insensitively against ports, addresses, process
 	// name, PID, user and state. Several space-separated terms must all
-	// match.
+	// match. A number matches a port or PID exactly, or the first octet
+	// of an IPv4 address.
 	Text string
 }
 
@@ -91,9 +93,17 @@ func (f Filter) Apply(entries []Entry) []Entry {
 	return out
 }
 
+// leadsAddr reports whether num is the first octet of the IPv4 address a.
+func leadsAddr(a netip.Addr, num string) bool {
+	a = a.Unmap()
+	return a.Is4() && strings.HasPrefix(a.String(), num+".")
+}
+
 func matchTerm(e *Entry, term string) bool {
 	// A bare number (optionally prefixed with ':') matches a port exactly,
-	// so "80" does not match 8080. It may still match a PID.
+	// so "80" does not match 8080. It may still match a PID, or the first
+	// part of an IPv4 address ("127", "192"), which is how one starts
+	// typing an address.
 	if n, err := strconv.ParseUint(strings.TrimPrefix(term, ":"), 10, 32); err == nil {
 		if uint64(e.Local.Port()) == n || uint64(e.Remote.Port()) == n {
 			return true
@@ -104,6 +114,7 @@ func matchTerm(e *Entry, term string) bool {
 					return true
 				}
 			}
+			return leadsAddr(e.Local.Addr(), term) || leadsAddr(e.Remote.Addr(), term)
 		}
 		return false
 	}

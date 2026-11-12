@@ -26,8 +26,13 @@ func defaultReadRaw(users inventory.UserResolver) func(string, sockets.Socket) (
 
 // openInspect shows the selected socket's raw kernel line, field by field.
 func (a *App) openInspect() error {
-	if a.tab == tabUnix {
+	switch a.tab {
+	case tabUnix:
 		return a.openInspectUnix()
+	case tabEvents:
+		// The selection of the hidden socket list is not what is shown.
+		a.setFlash("i reads a socket's kernel line: press Enter to show the event's socket first", tui.FgYellow)
+		return nil
 	}
 	e := a.model.Selected()
 	if e == nil {

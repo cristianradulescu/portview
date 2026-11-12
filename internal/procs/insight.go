@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/cristianradulescu/portview/internal/termsafe"
 )
@@ -241,9 +242,32 @@ func CapNames(mask uint64) []string {
 	return out
 }
 
-// AllCaps reports whether mask holds every capability this kernel list
+// AllCaps reports whether mask holds every capability the running kernel
 // knows (a process running as root, typically).
 func AllCaps(mask uint64) bool {
-	all := uint64(1)<<len(capNames) - 1
+	return allCaps(mask, lastCap())
+}
+
+// allCaps checks the bits 0..last, the capabilities of a kernel whose
+// highest one is last. Older kernels have fewer than capNames lists (no
+// perfmon, bpf or checkpoint_restore before 5.8), and root there holds
+// all of them without holding every bit of the list.
+func allCaps(mask uint64, last int) bool {
+	n := min(last+1, len(capNames))
+	if n <= 0 {
+		n = len(capNames)
+	}
+	all := uint64(1)<<n - 1
 	return mask&all == all
 }
+
+// lastCap reads the kernel's highest capability number, falling back to
+// the last one this list knows.
+var lastCap = sync.OnceValue(func() int {
+	if b, err := os.ReadFile("/proc/sys/kernel/cap_last_cap"); err == nil {
+		if v, err := strconv.Atoi(strings.TrimSpace(string(b))); err == nil && v >= 0 {
+			return v
+		}
+	}
+	return len(capNames) - 1
+})

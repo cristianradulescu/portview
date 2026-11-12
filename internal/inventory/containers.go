@@ -22,7 +22,7 @@ type ContainerRef struct {
 	ID      string
 	Name    string // empty when the Docker API is not available
 	Image   string
-	Runtime string // "docker" or "podman"
+	Runtime string // "docker", "podman", "containerd" or "cri-o"
 	Project string // docker compose project, if any
 	Service string // docker compose service, if any
 
@@ -105,7 +105,7 @@ func (a *ContainerAnnotator) Annotate(ctx context.Context, snap *Snapshot) {
 		if c.ID != "" {
 			var ct *docker.Container
 			if c.Runtime == "docker" {
-				ct = byID[c.ID] // never borrow a Docker name for a podman ID
+				ct = byID[c.ID] // never borrow a Docker name for another runtime's ID
 			}
 			e.Container = newRef(c.ID, c.Runtime, ct)
 			continue

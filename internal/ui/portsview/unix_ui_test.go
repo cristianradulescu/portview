@@ -131,3 +131,76 @@ func TestUnixTab(t *testing.T) {
 		t.Errorf("[ from Events: focus %q", currentView(g))
 	}
 }
+
+// The details pane of the Unix and Events tabs shows something else than
+// the socket list's selection: x and i must not act on that hidden socket.
+func TestKillAndInspectIgnoreHiddenSelection(t *testing.T) {
+	a, g := newKillApp(t, &fakeRunner{})
+	a.apply(unixSnapshot(), nil)
+	draw(t, g)
+	for _, tab := range []int{tabUnix, tabEvents} {
+		if err := a.switchTab(tab); err != nil {
+			t.Fatal(err)
+		}
+		draw(t, g)
+		if err := a.focus(viewDetails); err != nil {
+			t.Fatal(err)
+		}
+		if err := press(t, a, viewDetails, 'x'); err != nil {
+			t.Fatal(err)
+		}
+		draw(t, g)
+		if a.dialog.Active() || a.kill != nil {
+			t.Fatalf("tab %d: x opened the kill dialog for a socket that is not shown", tab)
+		}
+		if !strings.Contains(a.flashMessage(), "Sockets tab") {
+			t.Errorf("tab %d: flash = %q", tab, a.flashMessage())
+		}
+	}
+	// Still on the Events tab: i has no socket to read.
+	if err := press(t, a, viewDetails, 'i'); err != nil {
+		t.Fatal(err)
+	}
+	draw(t, g)
+	if a.inspect.Active() {
+		t.Error("i on the Events tab opened the kernel view of the hidden selection")
+	}
+}
+
+func TestTabsDoNotChangeUnderADialog(t *testing.T) {
+	a, g := newKillApp(t, &fakeRunner{})
+	a.apply(unixSnapshot(), nil)
+	draw(t, g)
+	if err := press(t, a, viewList, 'x'); err != nil {
+		t.Fatal(err)
+	}
+	draw(t, g)
+	if !a.dialog.Active() {
+		t.Fatal("kill dialog did not open")
+	}
+	_ = press(t, a, viewDialog, ']')
+	draw(t, g)
+	if a.tab != tabSockets || !a.dialog.Active() {
+		t.Errorf("tab = %d, dialog active = %v: the tab changed under the dialog", a.tab, a.dialog.Active())
+	}
+}
+
+// Queued connections share inode 0: the selection must still move through them.
+func TestUnixSelectionAmongPendingConnections(t *testing.T) {
+	a, g := newHeadless(t, 170, 60)
+	snap := testSnapshot()
+	for range 3 {
+		snap.Unix = append(snap.Unix, inventory.UnixEntry{UnixSocket: sockets.UnixSocket{Type: sockets.UnixStream,
+			State: sockets.UnixConnecting, Path: "/run/app.sock", NetNS: 1}, User: "?", HostNetNS: true})
+	}
+	a.apply(snap, nil)
+	a.setState(inventory.StateAll)
+	_ = a.switchTab(tabUnix)
+	draw(t, g)
+	a.moveUnix(1)
+	a.moveUnix(1)
+	draw(t, g)
+	if got := a.ux.list.Selected; got != 2 {
+		t.Errorf("selected row = %d, want 2", got)
+	}
+}

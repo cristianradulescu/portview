@@ -40,7 +40,8 @@ type Container struct {
 	// ID is the full container ID (64 hex digits); empty when not in a
 	// container.
 	ID string
-	// Runtime is "docker" or "podman".
+	// Runtime is "docker", "podman", "containerd" or "cri-o" (the last
+	// two are Kubernetes pods' containers).
 	Runtime string
 	// Delegated is set when the cgroup lies inside a user manager's
 	// subtree (user@UID.service). systemd delegates that subtree to the
@@ -48,6 +49,18 @@ type Container struct {
 	// segment in it proves nothing about the system's Docker containers.
 	// Rootless containers (podman, rootless Docker) live there too.
 	Delegated bool
+}
+
+// RuntimeCLI is the command-line tool that manages the containers of
+// runtime: docker, podman, or crictl for the Kubernetes runtimes.
+func RuntimeCLI(runtime string) string {
+	switch runtime {
+	case "podman":
+		return "podman"
+	case "containerd", "cri-o":
+		return "crictl"
+	}
+	return "docker"
 }
 
 // ShortID is the 12-character ID shown by `docker ps`.
@@ -67,6 +80,9 @@ func (c Container) ShortID() string {
 //	/system.slice/docker-<id>.scope                      → container <id> (docker, systemd driver)
 //	/docker/<id>                                         → container <id> (docker, cgroupfs driver)
 //	/machine.slice/libpod-<id>.scope                     → container <id> (podman)
+//	/kubepods.slice/…-pod<uid>.slice/cri-containerd-<id>.scope
+//	                                                     → container <id> (containerd, Kubernetes)
+//	/kubepods.slice/…-pod<uid>.slice/crio-<id>.scope     → container <id> (cri-o, Kubernetes)
 func ParseCgroupPath(path string) (Unit, Container) {
 	u := Unit{User: -1}
 	var c Container
@@ -110,6 +126,10 @@ func containerFromSegment(seg string, segs []string, i int) (id, runtime string,
 		id, runtime = seg[len("docker-"):len(seg)-len(".scope")], "docker"
 	case strings.HasPrefix(seg, "libpod-") && strings.HasSuffix(seg, ".scope"):
 		id, runtime = seg[len("libpod-"):len(seg)-len(".scope")], "podman"
+	case strings.HasPrefix(seg, "cri-containerd-") && strings.HasSuffix(seg, ".scope"):
+		id, runtime = seg[len("cri-containerd-"):len(seg)-len(".scope")], "containerd"
+	case strings.HasPrefix(seg, "crio-") && strings.HasSuffix(seg, ".scope"):
+		id, runtime = seg[len("crio-"):len(seg)-len(".scope")], "cri-o"
 	case i > 0 && segs[i-1] == "docker":
 		id, runtime = seg, "docker"
 	default:

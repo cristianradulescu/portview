@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Containers of Kubernetes pods under containerd and CRI-O are recognised
+  from their cgroup (`cri-containerd-<id>.scope`, `crio-<id>.scope`), with
+  `crictl` in the equivalent commands.
+- In the text filter a number also matches the first part of an IPv4
+  address (`127`, `192`), next to ports and PIDs.
+- MIT license, and a GitHub Actions workflow running `make check`.
+
+### Changed
+
+- `/etc/services` is parsed again only when the file changes, not on every
+  refresh.
+- `go.mod` asks for Go 1.26, as the README says, not a specific patch
+  release.
+
+### Fixed
+
+- `x` in the details pane of the Unix and Events tabs opened the kill
+  dialog for the socket selected on the hidden Sockets tab, and `i` did
+  the same on the Events tab. Both now act only on what is shown.
+- `[` and `]` no longer switch tabs underneath an open dialog, the help
+  or the kernel view.
+- Unix connections waiting to be accepted (inode 0) were flagged as
+  possibly forged lines of `/proc/net/unix`, and the selection could not
+  move through them.
+- A connection closed by its process while the kernel still finishes it
+  showed up in Events as one socket closing and another opening.
+- Process start times were wrong after about three years of uptime.
+- A process holding every capability was not recognised as such on kernels
+  older than 5.8.
+- The "rerun with sudo" hint for `systemctl stop` was lost under
+  non-English locales; long systemctl errors could be cut inside a
+  character.
+
 ## [0.2.0] - 2026-10-31
 
 portview as a way to learn: every view comes with the shell commands

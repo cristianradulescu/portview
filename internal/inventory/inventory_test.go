@@ -109,6 +109,10 @@ func TestFilterMatch(t *testing.T) {
 		{"remote address", Filter{State: StateAll, Text: "140.82"}, []string{"tcp 192.168.1.5:50000"}},
 		{"user", Filter{State: StateAll, Text: "resolve"}, []string{"udp 127.0.0.53:53"}},
 		{"terms are ANDed", Filter{State: StateAll, Text: "dev node"}, []string{"tcp6 [::1]:8080"}},
+		{"number leads an IPv4 address", Filter{State: StateAll, Text: "127"}, []string{"udp 127.0.0.53:53"}},
+		{"number leads a remote address", Filter{State: StateAll, Text: "140"}, []string{"tcp 192.168.1.5:50000"}},
+		{"number inside an address does not match", Filter{State: StateAll, Text: "168"}, nil},
+		{"colon number is a port only", Filter{State: StateAll, Text: ":127"}, nil},
 		{"no match", Filter{State: StateAll, Text: "postgres"}, nil},
 	}
 	for _, tt := range tests {

@@ -103,3 +103,22 @@ func TestCapNames(t *testing.T) {
 		t.Error("unlimited")
 	}
 }
+
+func TestAllCapsFollowsKernel(t *testing.T) {
+	full := uint64(1)<<len(capNames) - 1
+	// A kernel before 5.8 ends at audit_read (37): root has all of those.
+	old := uint64(1)<<38 - 1
+	if !allCaps(old, 37) {
+		t.Error("every capability of an older kernel must count as all")
+	}
+	if allCaps(old, len(capNames)-1) {
+		t.Error("missing perfmon/bpf/checkpoint_restore on a kernel that has them")
+	}
+	if allCaps(old&^(1<<CapNetBindService), 37) {
+		t.Error("a missing capability is not all")
+	}
+	// A newer kernel than the list: the known ones are enough.
+	if !allCaps(full, 63) || !allCaps(full, -1) {
+		t.Error("full mask of the known capabilities")
+	}
+}

@@ -85,7 +85,7 @@ func (s Scanner) Details(pid int) (*Details, error) {
 		if ticks, ok := parseStartTicks(b); ok {
 			d.StartTicks = ticks
 			if boot, ok := bootTime(root); ok {
-				d.StartTime = boot.Add(time.Duration(ticks) * time.Second / time.Duration(clockTicks(root)))
+				d.StartTime = boot.Add(ticksDuration(ticks, clockTicks(root)))
 			}
 		}
 	}
@@ -210,6 +210,17 @@ func parseStartTicks(stat []byte) (uint64, bool) {
 	}
 	v, err := strconv.ParseUint(f[idx], 10, 64)
 	return v, err == nil
+}
+
+// ticksDuration converts clock ticks to a duration. Seconds and the
+// remainder are converted separately: ticks × 1e9 overflows int64 after
+// about three years of uptime at 100 ticks per second.
+func ticksDuration(ticks uint64, hz int64) time.Duration {
+	if hz <= 0 {
+		hz = 100
+	}
+	h := uint64(hz)
+	return time.Duration(ticks/h)*time.Second + time.Duration(ticks%h)*time.Second/time.Duration(hz)
 }
 
 var (

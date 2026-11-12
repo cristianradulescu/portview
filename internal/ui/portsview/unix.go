@@ -19,7 +19,8 @@ import (
 	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
-// unixKey identifies a Unix socket across refreshes.
+// unixKey identifies a Unix socket across refreshes. Sockets without a file
+// (inode 0: connections waiting to be accepted) cannot be told apart by it.
 type unixKey struct{ netns, inode uint64 }
 
 // unixList is the state of the Unix tab.
@@ -56,7 +57,11 @@ func (a *App) syncUnix(rows []*inventory.UnixEntry) {
 		l.list.Clamp(0, l.height)
 		return
 	}
-	if idx := slices.IndexFunc(rows, func(u *inventory.UnixEntry) bool { return keyOf(u) == l.sel }); idx >= 0 {
+	idx := -1
+	if l.sel.inode != 0 { // inode 0 is shared: keep the position instead
+		idx = slices.IndexFunc(rows, func(u *inventory.UnixEntry) bool { return keyOf(u) == l.sel })
+	}
+	if idx >= 0 {
 		l.list.Reanchor(idx, len(rows), l.height)
 	} else {
 		l.list.Clamp(len(rows), l.height)

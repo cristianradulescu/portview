@@ -61,3 +61,24 @@ func TestForgedUnixLine(t *testing.T) {
 		t.Errorf("suspicious flags = %+v", us)
 	}
 }
+
+// Connections waiting in a listener's accept queue have no file yet: they
+// all show inode 0 and the listener's path. That is not a forged line.
+func TestParseProcNetUnixPendingConnections(t *testing.T) {
+	table := `Num       RefCount Protocol Flags    Type St Inode Path
+0000000000000000: 00000002 00000000 00010000 0001 01 500 /run/app.sock
+0000000000000000: 00000003 00000000 00000000 0001 02     0 /run/app.sock
+0000000000000000: 00000003 00000000 00000000 0001 02     0 /run/app.sock
+0000000000000000: 00000002 00000000 00000000 0001 01 600 /run/a.sock
+0000000000000000: 00000002 00000000 00000000 0001 01 600 /run/b.sock
+`
+	us := ParseProcNetUnix([]byte(table))
+	if len(us) != 5 {
+		t.Fatalf("got %d sockets, want 5", len(us))
+	}
+	for i, want := range []bool{false, false, false, true, true} {
+		if us[i].Suspicious != want {
+			t.Errorf("socket %d (inode %d): Suspicious = %v, want %v", i, us[i].Inode, us[i].Suspicious, want)
+		}
+	}
+}

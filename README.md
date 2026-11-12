@@ -72,7 +72,8 @@ columns. It shows:
 - **The owning process** (the primary one when several share the socket):
   - full command line, executable, working directory, user, start time and parent;
   - its systemd unit, from `/proc/<pid>/cgroup`;
-  - its container ID, when it runs in Docker or Podman;
+  - its container ID, when it runs in Docker, Podman or a Kubernetes pod
+    (containerd, CRI-O);
   - memory, CPU time, and open files against its limit;
   - its effective capabilities, decoded from `/proc/<pid>/status`;
   - its ancestry (`systemd(1) → containerd-shim(4100) → nginx(812)`) and children;
@@ -112,7 +113,8 @@ in bold.
 | `q`, `Ctrl-c` | quit |
 
 In the text filter, a bare number matches a port exactly (`80` does not
-match `8080`) or a PID. Text matches a substring of the address, process
+match `8080`), a PID, or the first part of an IPv4 address (`127`,
+`192`). Text matches a substring of the address, process
 name, user or state. Separate several terms with spaces; a row must match
 all of them.
 
@@ -143,6 +145,11 @@ owner comes from the processes holding it (`?` without root for other
 users' processes), and the peer of an unnamed socket is only available
 through netlink (`ss -xp` shows it). `i` explains the raw line.
 
+A path may contain newlines, which the kernel prints as they are, so a
+path can forge lines of `/proc/net/unix`. Lines that share an inode are
+shown in yellow with a warning. Connections still waiting to be accepted
+have no file yet and all show inode 0; those are not flagged.
+
 ### Events
 
 The Events tab (`]`) is a timeline of sockets that opened and closed
@@ -158,7 +165,8 @@ same event as new ones arrive (`g` follows again). `Enter` jumps to an
 event's socket if it is still open.
 
 Events are found by comparing consecutive refreshes (keyed by socket
-inode, so a connection changing state is not an event), so a socket that
+inode, so a connection changing state is not an event; nor is one that
+its process closed while the kernel still finishes it), so a socket that
 opens and closes within one `--interval` is not seen. The last 1000 events
 are kept. The closest shell equivalents are `watch -d -n 2 ss -tulnp`,
 which highlights changes, and `sudo ss -E`, which prints TCP sockets as
@@ -336,7 +344,10 @@ The Docker client is about 200 lines of `net/http` over the unix socket,
 rather than the Docker SDK and its large dependency tree. It only needs to
 list containers and, for the kill action, stop one.
 
-Podman containers (`libpod-<id>.scope`) are identified by ID only.
+Podman containers (`libpod-<id>.scope`) and the containers of Kubernetes
+pods under containerd or CRI-O (`cri-containerd-<id>.scope`,
+`crio-<id>.scope`, the systemd cgroup driver) are identified by ID only;
+for the latter the equivalent commands use `crictl`.
 
 A container ID is only trusted from cgroups that only root can create.
 Inside a user's own systemd subtree (`user@UID.service`), users can name
@@ -397,6 +408,12 @@ make lint    # staticcheck (pinned as a go.mod tool, no global install needed)
 make help    # list all targets
 ```
 
+GitHub Actions runs `make check` and a build on every push and pull
+request (`.github/workflows/ci.yml`).
+
+gocui is pinned to a commit of lazygit's fork, which has not tagged a
+release since v0.3.0; see the note in `go.mod`.
+
 ## Layout
 
 ```
@@ -412,3 +429,7 @@ internal/explain/      the raw /proc/net line of a socket, field by field
 internal/ui/tui/       generic gocui building blocks
 internal/ui/portsview/ portview-specific panels and dialogs
 ```
+
+## License
+
+[MIT](LICENSE)

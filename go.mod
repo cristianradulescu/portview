@@ -1,9 +1,11 @@
 module github.com/cristianradulescu/portview
 
-go 1.26.8
+go 1.26.0
 
 tool honnef.co/go/tools/cmd/staticcheck
 
+// gocui is lazygit's fork. It has not tagged a release since v0.3.0, so
+// it is pinned to a commit of its master branch (a pseudo-version).
 require (
 	github.com/jesseduffield/gocui v0.3.1-0.20260331125330-c81715e95462
 	github.com/rivo/uniseg v0.4.7

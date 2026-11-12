@@ -64,6 +64,12 @@ func (f *killFlow) release() {
 
 // openKill starts the kill action for the selected socket.
 func (a *App) openKill() error {
+	if a.tab != tabSockets {
+		// The details pane of another tab shows something else than the
+		// socket list's selection: never act on a socket that is not shown.
+		a.setFlash("x stops what holds a socket: pick one on the Sockets tab", tui.FgYellow)
+		return nil
+	}
 	e := a.model.Selected()
 	snap := a.model.Snapshot()
 	if e == nil || snap == nil {

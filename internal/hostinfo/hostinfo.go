@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/cristianradulescu/portview/internal/termsafe"
 )
@@ -44,10 +46,37 @@ func Read(root string) *Info {
 			in.EphemeralHigh, _ = strconv.Atoi(f[1])
 		}
 	}
-	if b, err := os.ReadFile(filepath.Join(root, "etc/services")); err == nil {
-		in.services = ParseServices(b)
-	}
+	in.services = readServices(filepath.Join(root, "etc/services"))
 	return in
+}
+
+// servicesCache keeps the parsed services file between refreshes; it is
+// parsed again only when the file changes.
+var servicesCache struct {
+	sync.Mutex
+	path     string
+	modTime  time.Time
+	size     int64
+	services map[string]string
+}
+
+func readServices(path string) map[string]string {
+	st, err := os.Stat(path)
+	if err != nil {
+		return nil
+	}
+	c := &servicesCache
+	c.Lock()
+	defer c.Unlock()
+	if c.services != nil && c.path == path && c.size == st.Size() && c.modTime.Equal(st.ModTime()) {
+		return c.services // read-only once parsed
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	c.path, c.modTime, c.size, c.services = path, st.ModTime(), st.Size(), ParseServices(b)
+	return c.services
 }
 
 // ParseServices parses /etc/services: "name port/proto [aliases] [# comment]".

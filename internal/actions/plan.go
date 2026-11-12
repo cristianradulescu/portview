@@ -168,7 +168,7 @@ func NewPlan(in PlanInput) *Plan {
 	if c := e.Container; c != nil {
 		switch {
 		case c.Runtime != "" && c.Runtime != "docker":
-			note("%s containers cannot be stopped from portview: use `%s stop %s`.", c.Runtime, c.Runtime, c.ShortID())
+			note("%s containers cannot be stopped from portview: use `%s stop %s`.", c.Runtime, procs.RuntimeCLI(c.Runtime), c.ShortID())
 		case !in.CanStopContainers:
 			note("The Docker API is not available, so container %s cannot be stopped from here.", c.Label())
 		default:

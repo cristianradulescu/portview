@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestRead(t *testing.T) {
@@ -57,5 +58,40 @@ func TestReadLive(t *testing.T) {
 	}
 	if _, err := os.Stat("/etc/services"); err == nil && in.Service(22, "tcp") != "ssh" {
 		t.Errorf("22/tcp = %q", in.Service(22, "tcp"))
+	}
+}
+
+func TestServicesAreCachedUntilTheFileChanges(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "etc"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "etc", "services")
+	write := func(s string, mtime time.Time) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, mtime, mtime); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t0 := time.Now().Add(-time.Hour).Truncate(time.Second)
+	write("http 80/tcp\n", t0)
+	if got := Read(root).Service(80, "tcp"); got != "http" {
+		t.Fatalf("service = %q", got)
+	}
+	if got := Read(root).Service(80, "tcp"); got != "http" {
+		t.Fatalf("cached service = %q", got)
+	}
+	write("www 80/tcp\n", t0.Add(time.Minute))
+	if got := Read(root).Service(80, "tcp"); got != "www" {
+		t.Errorf("after the file changed: service = %q, want www", got)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if got := Read(root).Service(80, "tcp"); got != "" {
+		t.Errorf("after the file was removed: service = %q", got)
 	}
 }
