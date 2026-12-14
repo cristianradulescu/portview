@@ -81,13 +81,13 @@ func exposureLabel(x inventory.Exposure) string {
 func exposureColor(x inventory.Exposure) string {
 	switch x {
 	case inventory.ExposureAll:
-		return tui.FgRed
+		return fgRed
 	case inventory.ExposureInterface:
-		return tui.FgYellow
+		return fgYellow
 	case inventory.ExposureLoopback:
-		return tui.FgGreen
+		return fgGreen
 	case inventory.ExposureNamespace:
-		return tui.FgCyan
+		return fgSky
 	}
 	return ""
 }
@@ -167,17 +167,17 @@ func rowLine(e *inventory.Entry, w [numCols]int, privileged, fresh bool) string 
 		case colState:
 			switch e.State {
 			case sockets.StateEstablished:
-				codes = append(codes, tui.FgBlue)
+				codes = append(codes, fgBlue)
 			case sockets.StateListen, sockets.StateClose:
 			default:
-				codes = append(codes, tui.FgGray)
+				codes = append(codes, fgOverlay)
 			}
 		case colPID, colProcess:
 			if s == "?" || s == "-" {
-				codes = append(codes, tui.FgGray)
+				codes = append(codes, fgOverlay)
 			}
 		case colContainer:
-			codes = append(codes, tui.FgCyan)
+			codes = append(codes, fgSky)
 		}
 		if fresh {
 			codes = append(codes, "1")
@@ -195,14 +195,14 @@ func rowLine(e *inventory.Entry, w [numCols]int, privileged, fresh bool) string 
 func renderList(m *Model, width int) string {
 	snap := m.Snapshot()
 	if snap == nil {
-		return tui.Dim("collecting sockets…")
+		return dim("collecting sockets…")
 	}
 	rows := m.Rows()
 	w := widths(rows, snap.Privileged, width)
 	var sb strings.Builder
 	sb.WriteString(headerLine(w))
 	if len(rows) == 0 {
-		sb.WriteString("\n" + tui.Dim("no sockets match the current filter"))
+		sb.WriteString("\n" + dim("no sockets match the current filter"))
 		return sb.String()
 	}
 	l := m.List()
@@ -236,27 +236,27 @@ func statusLeft(m *Model, refreshed time.Time) string {
 		if active {
 			return tui.Bold(s)
 		}
-		return tui.Dim(s)
+		return dim(s)
 	}
 	parts := []string{
-		tui.Color(" "+f.State.String()+" ", "7"),
+		tui.Color(" "+f.State.String()+" ", pill),
 		on("TCP", f.OnlyProto != sockets.UDP) + " " + on("UDP", f.OnlyProto != sockets.TCP),
 		on("v4", f.OnlyFamily != sockets.IPv6) + " " + on("v6", f.OnlyFamily != sockets.IPv4),
 	}
 	if f.Text != "" {
-		parts = append(parts, tui.Color("/"+f.Text, tui.FgYellow))
+		parts = append(parts, tui.Color("/"+f.Text, fgYellow))
 	}
 	parts = append(parts, fmt.Sprintf("%d/%d", len(m.Rows()), m.Total()))
 	if snap := m.Snapshot(); snap != nil && !snap.Privileged && snap.Hidden > 0 {
-		parts = append(parts, tui.Color(fmt.Sprintf("%d owners hidden: run with sudo", snap.Hidden), tui.FgYellow))
+		parts = append(parts, tui.Color(fmt.Sprintf("%d owners hidden: run with sudo", snap.Hidden), fgYellow))
 	}
 	if snap := m.Snapshot(); snap != nil && snap.DockerErr != nil {
-		parts = append(parts, tui.Color("docker names unavailable", tui.FgYellow))
+		parts = append(parts, tui.Color("docker names unavailable", fgYellow))
 	}
 	if err := m.Err(); err != nil {
-		parts = append(parts, tui.Color("refresh failed: "+err.Error(), tui.FgRed))
+		parts = append(parts, tui.Color("refresh failed: "+err.Error(), fgRed))
 	} else if !refreshed.IsZero() {
-		parts = append(parts, tui.Dim(refreshed.Format("15:04:05")))
+		parts = append(parts, dim(refreshed.Format("15:04:05")))
 	}
 	return strings.Join(parts, "  ")
 }

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The TUI uses gocuikit's theme support with the Catppuccin Mocha palette:
+  frames, text, the selected line, key hints and popups, and the colours
+  inside the views (exposure, events, warnings, commands, secondary text).
+  It needs a terminal with 24-bit colour.
+
 ## [0.3.0] - 2026-12-14
 
 Fixes from a review, Kubernetes containers under containerd and CRI-O,

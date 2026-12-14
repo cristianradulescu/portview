@@ -32,7 +32,7 @@ func (a *App) openInspect() error {
 		return a.openInspectUnix()
 	case tabEvents:
 		// The selection of the hidden socket list is not what is shown.
-		a.setFlash("i reads a socket's kernel line: press Enter to show the event's socket first", tui.FgYellow)
+		a.setFlash("i reads a socket's kernel line: press Enter to show the event's socket first", fgYellow)
 		return nil
 	}
 	e := a.model.Selected()
@@ -71,29 +71,29 @@ func renderInspect(title string, r *explain.Report, err error, cmd string, width
 			msg = "This socket is no longer in the kernel's table: it closed after the last refresh."
 		}
 		for _, l := range tui.WrapHanging(msg, width, "") {
-			line(tui.Color(l, tui.FgYellow))
+			line(tui.Color(l, fgYellow))
 		}
 		line("")
-		line(tui.Dim("$ " + cmd))
+		line(dim("$ " + cmd))
 		return sb.String()
 	}
-	line(tui.Bold(title) + tui.Dim(fmt.Sprintf("  ·  line %d of %s, read just now", r.LineNo, r.Path)))
+	line(tui.Bold(title) + dim(fmt.Sprintf("  ·  line %d of %s, read just now", r.LineNo, r.Path)))
 	line("")
-	line(tui.Dim("This is the line the kernel prints for the socket; ss and portview parse it:"))
+	line(dim("This is the line the kernel prints for the socket; ss and portview parse it:"))
 	for _, l := range tui.WrapHanging(strings.TrimRight(r.Header, " "), width, "") {
-		line(tui.Dim(l))
+		line(dim(l))
 	}
 	for _, l := range tui.WrapHanging(strings.TrimRight(r.Line, " "), width, "") {
-		line(tui.Color(l, tui.FgCyan))
+		line(tui.Color(l, fgSky))
 	}
 	line("")
 	const nameW = 15
 	indent := strings.Repeat(" ", nameW)
 	for _, f := range r.Fields {
-		line(tui.Bold(tui.PadRight(f.Name, nameW)) + tui.Color(f.Raw, tui.FgCyan))
+		line(tui.Bold(tui.PadRight(f.Name, nameW)) + tui.Color(f.Raw, fgSky))
 		for _, l := range tui.WrapHanging(f.Meaning, width-nameW, "") {
 			if f.Notable {
-				l = tui.Color(l, tui.FgYellow)
+				l = tui.Color(l, fgYellow)
 			}
 			line(indent + l)
 		}
@@ -101,18 +101,18 @@ func renderInspect(title string, r *explain.Report, err error, cmd string, width
 	line("")
 	if strings.Contains(r.Path, "/unix") {
 		for _, l := range tui.WrapHanging("The layout follows the kernel's source (net/unix/af_unix.c).", width, "") {
-			line(tui.Dim(l))
+			line(dim(l))
 		}
 	} else {
 		for _, l := range tui.WrapHanging("Names in parentheses are not in the file's header; they follow the "+
 			"kernel's source (net/ipv4/tcp_ipv4.c and udp.c). Yellow marks values worth a look.", width, "") {
-			line(tui.Dim(l))
+			line(dim(l))
 		}
 	}
 	line("")
-	line(tui.Dim("The same line from a shell:"))
+	line(dim("The same line from a shell:"))
 	for _, l := range tui.WrapHanging("$ "+cmd, width, "    ") {
-		line(tui.Color(l, tui.FgCyan))
+		line(tui.Color(l, fgSky))
 	}
 	return sb.String()
 }

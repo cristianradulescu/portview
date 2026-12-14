@@ -31,6 +31,9 @@ const (
 	viewUnix    = "unix"
 )
 
+// defaultTheme is the built-in theme used when Options.Theme is nil.
+const defaultTheme = "catppuccin-mocha"
+
 // logMinHeight is the height (in rows) below which the command log is
 // hidden to leave room for the details.
 const logMinHeight = 20
@@ -78,6 +81,9 @@ type Options struct {
 	// UnixAccess explains who may connect to a socket file; defaults to
 	// explain.UnixAccess.
 	UnixAccess func(path string, euid int, groups []int, userName, groupName func(int) string) explain.Access
+	// Theme colours the views and popups; defaults to the
+	// catppuccin-mocha preset.
+	Theme *tui.Theme
 }
 
 // App is the portview TUI.
@@ -86,6 +92,7 @@ type App struct {
 	g     *gocui.Gui
 	model *Model
 	keys  tui.Keymap
+	theme *tui.Theme
 
 	stack   *tui.Stack
 	prompt  *tui.Prompt
@@ -194,9 +201,17 @@ func newApp(g *gocui.Gui, opts Options) (*App, error) {
 	if opts.UnixAccess == nil {
 		opts.UnixAccess = explain.UnixAccess
 	}
+	if opts.Theme == nil {
+		t, err := tui.ThemeConfig{Preset: defaultTheme}.Theme()
+		if err != nil {
+			return nil, err
+		}
+		opts.Theme = t
+	}
 	a := &App{
 		opts:       opts,
 		g:          g,
+		theme:      opts.Theme,
 		model:      NewModel(opts.Filter),
 		details:    make(map[int]detailsResult),
 		refreshReq: make(chan struct{}, 1),
@@ -210,6 +225,7 @@ func newApp(g *gocui.Gui, opts Options) (*App, error) {
 	// Popups go on one stack: Keymap.Modal keeps global keys from acting
 	// behind them, and closing one returns the focus to where it was.
 	a.stack = tui.NewStack(g)
+	a.stack.Theme = a.theme
 	a.keys.Modal = a.stack.Active
 	a.dialog = &tui.Dialog{Name: viewDialog, Stack: a.stack}
 	a.prompt = &tui.Prompt{
@@ -230,9 +246,7 @@ func newApp(g *gocui.Gui, opts Options) (*App, error) {
 	a.help = &tui.Popup{Name: viewHelp, Title: " Help · Esc to close ", Stack: a.stack}
 	a.inspect = &tui.Popup{Name: viewInspect, Title: " Kernel view · j/k scroll · Esc to close ", Stack: a.stack}
 
-	g.Highlight = true
-	g.SelFrameColor = gocui.ColorGreen
-	g.SelFgColor = gocui.ColorGreen
+	a.theme.Apply(g)
 	g.SetManager(gocui.ManagerFunc(a.layout))
 	a.registerKeys()
 	if err := a.keys.Apply(g); err != nil {
@@ -346,10 +360,9 @@ func (a *App) layout(g *gocui.Gui) error {
 		return err
 	}
 	if created {
+		a.theme.ApplyView(list)
 		list.Highlight = true
 		list.HighlightInactive = true
-		list.SelBgColor = gocui.ColorBlue
-		list.InactiveViewSelBgColor = gocui.Get256Color(238)
 		if hadFocus {
 			if _, err := g.SetCurrentView(left); err != nil {
 				return err
@@ -383,6 +396,7 @@ func (a *App) layout(g *gocui.Gui) error {
 			return err
 		}
 		if created {
+			a.theme.ApplyView(d)
 			d.Title = " Details "
 		}
 		a.renderDetails(d)
@@ -397,9 +411,12 @@ func (a *App) layout(g *gocui.Gui) error {
 		}
 	}
 	if a.logShown {
-		lv, _, err := tui.SetView(g, viewLog, tui.Rect{X0: listX1 + 1, Y0: detailsY1 + 1, X1: maxX - 1, Y1: bottom})
+		lv, created, err := tui.SetView(g, viewLog, tui.Rect{X0: listX1 + 1, Y0: detailsY1 + 1, X1: maxX - 1, Y1: bottom})
 		if err != nil {
 			return err
+		}
+		if created {
+			a.theme.ApplyView(lv)
 		}
 		a.renderLog(lv)
 	} else {
@@ -418,6 +435,7 @@ func (a *App) layout(g *gocui.Gui) error {
 		return err
 	}
 	if created {
+		a.theme.ApplyView(status)
 		status.Frame = false
 	}
 	status.Clear()
@@ -429,7 +447,11 @@ func (a *App) layout(g *gocui.Gui) error {
 	if msg := a.flashMessage(); msg != "" {
 		statusText = msg
 	}
-	status.WriteString(tui.JoinStatus(statusText, a.keys.Hints(focus), maxX-1))
+	hints := a.keys.Hints(focus)
+	for i, h := range hints {
+		hints[i] = a.theme.Options.Render(h)
+	}
+	status.WriteString(tui.JoinStatus(statusText, hints, maxX-1))
 
 	return a.stack.Layout(g)
 }

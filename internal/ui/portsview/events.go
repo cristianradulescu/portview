@@ -211,10 +211,10 @@ func (a *App) jumpToSocket() error {
 	key := ev.Entry.Key()
 	switch {
 	case !a.model.Has(key):
-		a.setFlash("that socket is closed now", tui.FgYellow)
+		a.setFlash("that socket is closed now", fgYellow)
 		return nil
 	case !a.model.SelectKey(key):
-		a.setFlash("that socket is hidden by the current filter (its state changed)", tui.FgYellow)
+		a.setFlash("that socket is hidden by the current filter (its state changed)", fgYellow)
 		return nil
 	}
 	return a.switchTab(tabSockets)
@@ -244,7 +244,7 @@ func (a *App) renderEvents(v *gocui.View) {
 	v.SetOrigin(0, 0)
 	snap := a.model.Snapshot()
 	if snap == nil {
-		v.WriteString(tui.Dim("collecting sockets…"))
+		v.WriteString(dim("collecting sockets…"))
 		v.Highlight = false
 		return
 	}
@@ -257,17 +257,17 @@ func (a *App) renderEvents(v *gocui.View) {
 	var sb strings.Builder
 	sb.WriteString(tui.Color(tui.PadRight("TIME", 8)+" "+tui.PadRight("EVENT", 6)+" ", "1", "4") + headerLine(cw))
 	if len(rows) == 0 {
-		sb.WriteString("\n" + tui.Dim(fmt.Sprintf("No socket matching the filter has opened or closed since %s (%d sockets then).",
+		sb.WriteString("\n" + dim(fmt.Sprintf("No socket matching the filter has opened or closed since %s (%d sockets then).",
 			a.ev.since.Format("15:04:05"), a.ev.baseline)))
-		sb.WriteString("\n" + tui.Dim("Events are found by comparing refreshes: a socket that opens and closes between two is not seen."))
+		sb.WriteString("\n" + dim("Events are found by comparing refreshes: a socket that opens and closes between two is not seen."))
 	}
 	l := a.ev.list
 	end := min(len(rows), l.Origin+a.ev.height)
 	for i := l.Origin; i < end; i++ {
 		ev := rows[i]
-		kind := tui.Color(tui.PadRight(ev.Kind.String(), 6), tui.FgGreen)
+		kind := tui.Color(tui.PadRight(ev.Kind.String(), 6), fgGreen)
 		if ev.Kind == inventory.Closed {
-			kind = tui.Color(tui.PadRight(ev.Kind.String(), 6), tui.FgRed)
+			kind = tui.Color(tui.PadRight(ev.Kind.String(), 6), fgRed)
 		}
 		sb.WriteString("\n" + ev.Time.Format("15:04:05") + " " + kind + " " + rowLine(&ev.Entry, cw, snap.Privileged, false))
 	}
@@ -284,7 +284,7 @@ func (a *App) renderEvents(v *gocui.View) {
 func (a *App) renderEventDetails(width int) string {
 	ev := a.selectedEvent()
 	if ev == nil {
-		return tui.Dim(fmt.Sprintf("Sockets that open or close after %s show up here, newest first.", a.ev.since.Format("15:04:05")))
+		return dim(fmt.Sprintf("Sockets that open or close after %s show up here, newest first.", a.ev.since.Format("15:04:05")))
 	}
 	e := &ev.Entry
 	var sb strings.Builder
@@ -295,14 +295,14 @@ func (a *App) renderEventDetails(width int) string {
 		if !strings.Contains(v, "\x1b") {
 			lines = tui.WrapHanging(v, width-len(indent), "")
 		}
-		fmt.Fprintf(&sb, "  %s %s\n", tui.Dim(tui.PadRight(k, labelW)), lines[0])
+		fmt.Fprintf(&sb, "  %s %s\n", dim(tui.PadRight(k, labelW)), lines[0])
 		for _, l := range lines[1:] {
 			sb.WriteString(indent + l + "\n")
 		}
 	}
-	color := tui.FgGreen
+	color := fgGreen
 	if ev.Kind == inventory.Closed {
-		color = tui.FgRed
+		color = fgRed
 	}
 	sb.WriteString(tui.Bold("Event") + "\n")
 	kv("What", tui.Color(ev.Kind.String(), color)+fmt.Sprintf(" at %s · %s ago", ev.Time.Format("15:04:05"), humanDuration(time.Since(ev.Time))))
@@ -335,7 +335,7 @@ func (a *App) renderEventDetails(width int) string {
 	default:
 		kv("Now", "closed")
 	}
-	sb.WriteString("\n" + tui.Dim("Events come from comparing refreshes, so a socket that opens and closes within one is not seen.") + "\n")
+	sb.WriteString("\n" + dim("Events come from comparing refreshes, so a socket that opens and closes within one is not seen.") + "\n")
 	return sb.String()
 }
 

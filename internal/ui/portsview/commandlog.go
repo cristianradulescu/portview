@@ -101,7 +101,7 @@ func (a *App) renderLog(v *gocui.View) {
 	v.Title = " Command log "
 	if len(l.ops) == 0 {
 		v.Clear()
-		v.WriteString(tui.Dim("Commands for what portview reads and does appear here."))
+		v.WriteString(dim("Commands for what portview reads and does appear here."))
 		return
 	}
 	var (
@@ -114,13 +114,13 @@ func (a *App) renderLog(v *gocui.View) {
 		lines = append(lines, logEntryLines(op, w)...)
 		if op.Err != nil {
 			for _, part := range tui.WrapHanging("✗ "+errorText(op.Err), w-2, "  ") {
-				lines = append(lines, "  "+tui.Color(part, tui.FgRed))
+				lines = append(lines, "  "+tui.Color(part, fgRed))
 			}
 		}
 		if focused && i == l.sel {
 			selStart, selEnd = start, len(lines)
 			for j := start; j < len(lines); j++ {
-				lines[j] = tui.Color(tui.PadRight(tui.StripANSI(lines[j]), w), "7")
+				lines[j] = tui.Color(tui.PadRight(tui.StripANSI(lines[j]), w), bgSurface)
 			}
 		}
 	}
@@ -147,15 +147,15 @@ func logEntryLines(op commands.Op, w int) []string {
 	cmd := tui.WrapHanging("$ "+op.Cmd, w, "  ")
 	out := make([]string, len(cmd))
 	for i, l := range cmd {
-		out[i] = tui.Color(l, tui.FgCyan)
+		out[i] = tui.Color(l, fgSky)
 	}
 	comment := "# " + op.Desc
 	last := len(out) - 1
 	if tui.StringWidth(cmd[last])+2+tui.StringWidth(comment) <= w {
-		out[last] += "  " + tui.Dim(comment)
+		out[last] += "  " + dim(comment)
 	} else {
 		for _, l := range tui.WrapHanging(comment, w-2, "  ") {
-			out = append(out, "  "+tui.Dim(l))
+			out = append(out, "  "+dim(l))
 		}
 	}
 	return out
@@ -202,17 +202,17 @@ func (a *App) openCopy() error {
 	if err := a.dialog.Open(" Copy a command ", nil, choices, 0); err != nil {
 		return err
 	}
-	a.dialog.Footer = []string{tui.Dim("j/k select · Enter copy · 1-9 pick · Esc cancel")}
+	a.dialog.Footer = []string{dim("j/k select · Enter copy · 1-9 pick · Esc cancel")}
 	return nil
 }
 
 func (a *App) copyText(text string) {
 	how, err := a.opts.Clipboard(text)
 	if err != nil {
-		a.setFlash("copy failed: "+err.Error(), tui.FgRed)
+		a.setFlash("copy failed: "+err.Error(), fgRed)
 		return
 	}
-	a.setFlash(fmt.Sprintf("copied (%s): %s", how, text), tui.FgGreen)
+	a.setFlash(fmt.Sprintf("copied (%s): %s", how, text), fgGreen)
 }
 
 // equivalentCommands are the commands shown for the current selection:
@@ -239,13 +239,13 @@ func renderCommands(cmds []commands.Command, width int) string {
 		return ""
 	}
 	var sb strings.Builder
-	sb.WriteString("\n" + tui.Bold("Equivalent commands") + tui.Dim("  (y to copy)") + "\n")
+	sb.WriteString("\n" + tui.Bold("Equivalent commands") + dim("  (y to copy)") + "\n")
 	for _, c := range cmds {
 		for _, l := range tui.WrapHanging("# "+c.Comment, width-2, "  ") {
-			sb.WriteString("  " + tui.Dim(l) + "\n")
+			sb.WriteString("  " + dim(l) + "\n")
 		}
 		for _, l := range tui.WrapHanging("$ "+c.Cmd, width-2, "    ") {
-			sb.WriteString("  " + tui.Color(l, tui.FgCyan) + "\n")
+			sb.WriteString("  " + tui.Color(l, fgSky) + "\n")
 		}
 	}
 	return sb.String()

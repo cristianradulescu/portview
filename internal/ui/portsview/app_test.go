@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	tui "github.com/cristianradulescu/gocuikit"
 	"github.com/cristianradulescu/gocuikit/tuitest"
 	"github.com/jesseduffield/gocui"
 
@@ -322,5 +323,32 @@ func TestAppContainers(t *testing.T) {
 	out = draw(t, g)
 	if !strings.Contains(out, "unknown: permission denied") || !strings.Contains(out, "docker names unavailable") {
 		t.Errorf("docker error:\n%s", out)
+	}
+}
+
+func TestDefaultThemeIsCatppuccinMocha(t *testing.T) {
+	a, g := newHeadless(t, 140, 40)
+	draw(t, g)
+	want, err := tui.ThemeConfig{Preset: "catppuccin-mocha"}.Theme()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if *a.theme != *want {
+		t.Fatalf("theme = %+v, want catppuccin-mocha %+v", *a.theme, *want)
+	}
+	if g.SelFrameColor != want.ActiveBorder.FgAttr() {
+		t.Errorf("focused frame colour not themed")
+	}
+	if a.stack.Theme != a.theme {
+		t.Errorf("popups do not share the app theme")
+	}
+	for _, name := range []string{viewList, viewDetails, viewLog} {
+		v, err := g.View(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v.FgColor != want.DefaultText.FgAttr() || v.SelBgColor != want.SelectedLine.BgAttr() {
+			t.Errorf("view %q not themed", name)
+		}
 	}
 }

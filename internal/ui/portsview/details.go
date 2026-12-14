@@ -41,7 +41,7 @@ type detailsInput struct {
 func renderDetails(in detailsInput) string {
 	e, snap := in.entry, in.snap
 	if e == nil || snap == nil {
-		return tui.Dim("nothing selected")
+		return dim("nothing selected")
 	}
 	var sb strings.Builder
 	const labelW = 9
@@ -51,7 +51,7 @@ func renderDetails(in detailsInput) string {
 		if !strings.Contains(v, "\x1b") { // only plain values are wrapped
 			lines = tui.WrapHanging(v, in.width-len(indent), "")
 		}
-		fmt.Fprintf(&sb, "  %s %s\n", tui.Dim(tui.PadRight(k, labelW)), lines[0])
+		fmt.Fprintf(&sb, "  %s %s\n", dim(tui.PadRight(k, labelW)), lines[0])
 		for _, l := range lines[1:] {
 			sb.WriteString(indent + l + "\n")
 		}
@@ -65,7 +65,7 @@ func renderDetails(in detailsInput) string {
 	// note adds a dim explanation under the value column.
 	note := func(text string) {
 		for _, l := range tui.WrapHanging(text, in.width-len(indent), "") {
-			sb.WriteString(indent + tui.Dim(l) + "\n")
+			sb.WriteString(indent + dim(l) + "\n")
 		}
 	}
 
@@ -81,7 +81,7 @@ func renderDetails(in detailsInput) string {
 		note(help)
 	}
 	if name := in.host.Service(e.Local.Port(), e.Proto.String()); name != "" {
-		kv("Service", name+tui.Dim(fmt.Sprintf(" (registered for %d/%s in /etc/services)", e.Local.Port(), e.Proto)))
+		kv("Service", name+dim(fmt.Sprintf(" (registered for %d/%s in /etc/services)", e.Local.Port(), e.Proto)))
 	}
 	if why := explain.PortReason(explain.PortInput{Entry: e, Proc: in.proc, Host: in.host, Listener: hasListener(snap, e)}); why != "" {
 		kv("Port", why)
@@ -103,7 +103,7 @@ func renderDetails(in detailsInput) string {
 		if c.Forward != nil {
 			kv("Forwards", fmt.Sprintf("host port %d/%s → container port %d/%s",
 				e.Local.Port(), e.Proto, c.Forward.ContainerPort, c.Forward.Proto))
-			sb.WriteString(tui.Dim("            this is the docker-proxy for a published port") + "\n")
+			sb.WriteString(dim("            this is the docker-proxy for a published port") + "\n")
 		}
 		if c.Image != "" {
 			kv("Image", c.Image)
@@ -121,7 +121,7 @@ func renderDetails(in detailsInput) string {
 			} else if c.Runtime != "" && c.Runtime != "docker" {
 				reason = c.Runtime + " containers are identified by ID only"
 			}
-			kv("Name", tui.Dim("unknown: "+reason))
+			kv("Name", dim("unknown: "+reason))
 		}
 	}
 
@@ -131,11 +131,11 @@ func renderDetails(in detailsInput) string {
 		section("Process")
 		switch {
 		case e.Inode == 0:
-			sb.WriteString(tui.Dim("  none: the socket has no file (e.g. TIME-WAIT)") + "\n")
+			sb.WriteString(dim("  none: the socket has no file (e.g. TIME-WAIT)") + "\n")
 		case in.privileged:
-			sb.WriteString(tui.Dim("  none: kernel socket") + "\n")
+			sb.WriteString(dim("  none: kernel socket") + "\n")
 		default:
-			sb.WriteString(tui.Color("  owned by a process you cannot inspect\n  (socket user: "+e.User+"). Rerun with sudo.", tui.FgYellow) + "\n")
+			sb.WriteString(tui.Color("  owned by a process you cannot inspect\n  (socket user: "+e.User+"). Rerun with sudo.", fgYellow) + "\n")
 		}
 		return sb.String()
 	case in.proc == nil:
@@ -146,7 +146,7 @@ func renderDetails(in detailsInput) string {
 		} else if in.procErr != nil {
 			msg = in.procErr.Error()
 		}
-		sb.WriteString(tui.Dim("  "+msg) + "\n")
+		sb.WriteString(dim("  "+msg) + "\n")
 	default:
 		writeProcess(&sb, kv, section, in)
 		writeInsight(kv, note, in)
@@ -157,12 +157,12 @@ func renderDetails(in detailsInput) string {
 		section(fmt.Sprintf("Shared by %d processes", len(e.Owners)))
 		for i, p := range e.Owners {
 			if i == maxListed {
-				sb.WriteString(tui.Dim(fmt.Sprintf("  … and %d more", len(e.Owners)-maxListed)) + "\n")
+				sb.WriteString(dim(fmt.Sprintf("  … and %d more", len(e.Owners)-maxListed)) + "\n")
 				break
 			}
 			line := fmt.Sprintf("  %-7d %s %s", p.PID, tui.Fit(orQ(p.Comm), 16), in.users.Name(p.UID))
 			if p == e.Primary {
-				line += tui.Color("  primary", tui.FgGreen)
+				line += tui.Color("  primary", fgGreen)
 			}
 			sb.WriteString(line + "\n")
 		}
@@ -174,7 +174,7 @@ func renderDetails(in detailsInput) string {
 		section(fmt.Sprintf("Other sockets of PID %d (%d)", e.Primary.PID, len(others)))
 		for i, o := range others {
 			if i == maxListed {
-				sb.WriteString(tui.Dim(fmt.Sprintf("  … and %d more", len(others)-maxListed)) + "\n")
+				sb.WriteString(dim(fmt.Sprintf("  … and %d more", len(others)-maxListed)) + "\n")
 				break
 			}
 			line := fmt.Sprintf("  %-4s %-6s %s", o.Netid(), shortState(o), tui.Color(sockets.FormatAddrPort(o.Local), exposureColor(o.Exposure)))
@@ -194,13 +194,13 @@ func writeProcess(sb *strings.Builder, kv func(k, v string), section func(string
 	case len(d.Cmdline) > 0:
 		kv("Command", procs.QuoteArgs(d.Cmdline))
 	default:
-		kv("Command", tui.Dim("["+d.Comm+"] (kernel thread)"))
+		kv("Command", dim("["+d.Comm+"] (kernel thread)"))
 	}
 	kv("Exe", pathOrReason(d.Exe, d.ExeErr, in.privileged))
 	kv("Cwd", pathOrReason(d.Cwd, d.CwdErr, in.privileged))
 	kv("User", fmt.Sprintf("%s (uid %d)", in.users.Name(d.UID), d.UID))
 	if !d.StartTime.IsZero() {
-		kv("Started", d.StartTime.Format("2006-01-02 15:04:05")+tui.Dim(" · "+humanDuration(in.now.Sub(d.StartTime))+" ago"))
+		kv("Started", d.StartTime.Format("2006-01-02 15:04:05")+dim(" · "+humanDuration(in.now.Sub(d.StartTime))+" ago"))
 	}
 	if d.PPID > 0 {
 		kv("Parent", fmt.Sprintf("%d %s", d.PPID, orQ(d.ParentComm)))
@@ -212,7 +212,7 @@ func writeProcess(sb *strings.Builder, kv func(k, v string), section func(string
 	kv("State", state)
 	switch {
 	case d.Unit.IsService():
-		kv("Unit", tui.Color(d.Unit.String(), tui.FgMagenta)+tui.Dim(" (systemd service)"))
+		kv("Unit", tui.Color(d.Unit.String(), fgMauve)+dim(" (systemd service)"))
 	case d.Unit.Name != "":
 		kv("Unit", d.Unit.String())
 	}
@@ -283,9 +283,9 @@ func writeInsight(kv func(k, v string), note func(string), in detailsInput) {
 
 	switch {
 	case ins.NSErr != nil && !in.privileged:
-		kv("Isolation", tui.Dim("? (its namespaces need root to read: rerun with sudo)"))
+		kv("Isolation", dim("? (its namespaces need root to read: rerun with sudo)"))
 	case ins.NSErr != nil:
-		kv("Isolation", tui.Dim("? ("+ins.NSErr.Error()+")"))
+		kv("Isolation", dim("? ("+ins.NSErr.Error()+")"))
 	case len(ins.Namespaces) > 0:
 		var own, shared []string
 		for _, ns := range ins.Namespaces {
@@ -342,13 +342,13 @@ func pathOrReason(path string, err error, privileged bool) string {
 	case path != "":
 		return path
 	case errors.Is(err, fs.ErrPermission) && !privileged:
-		return tui.Dim("? (permission denied: rerun with sudo)")
+		return dim("? (permission denied: rerun with sudo)")
 	case errors.Is(err, fs.ErrNotExist):
-		return tui.Dim("-")
+		return dim("-")
 	case err != nil:
-		return tui.Dim("? (" + err.Error() + ")")
+		return dim("? (" + err.Error() + ")")
 	}
-	return tui.Dim("-")
+	return dim("-")
 }
 
 // otherSockets lists the snapshot entries held by e's primary process,

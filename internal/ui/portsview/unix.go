@@ -105,7 +105,7 @@ func (a *App) renderUnix(v *gocui.View) {
 	v.SetOrigin(0, 0)
 	snap := a.model.Snapshot()
 	if snap == nil {
-		v.WriteString(tui.Dim("collecting sockets…"))
+		v.WriteString(dim("collecting sockets…"))
 		v.Highlight = false
 		return
 	}
@@ -126,7 +126,7 @@ func (a *App) renderUnix(v *gocui.View) {
 	var sb strings.Builder
 	sb.WriteString(tui.Color(header, "1", "4"))
 	if len(rows) == 0 {
-		sb.WriteString("\n" + tui.Dim("no Unix sockets match the current filter"))
+		sb.WriteString("\n" + dim("no Unix sockets match the current filter"))
 	}
 	l := a.ux.list
 	end := min(len(rows), l.Origin+a.ux.height)
@@ -135,15 +135,15 @@ func (a *App) renderUnix(v *gocui.View) {
 		path := tui.Fit(tui.TruncateMiddle(u.Path, pathW), pathW)
 		switch {
 		case u.Path == "":
-			path = tui.Dim(tui.Fit("(unnamed)", pathW))
+			path = dim(tui.Fit("(unnamed)", pathW))
 		case u.Abstract():
-			path = tui.Color(path, tui.FgMagenta)
+			path = tui.Color(path, fgMauve)
 		}
 		if !u.HostNetNS {
-			path = tui.Color(tui.StripANSI(path), tui.FgCyan)
+			path = tui.Color(tui.StripANSI(path), fgSky)
 		}
 		if u.Suspicious {
-			path = tui.Color(tui.StripANSI(path), tui.FgYellow)
+			path = tui.Color(tui.StripANSI(path), fgYellow)
 		}
 		state := tui.Fit(u.StateLabel(), stateW)
 		if u.Listen() {
@@ -152,7 +152,7 @@ func (a *App) renderUnix(v *gocui.View) {
 		pid := tui.Fit(u.PIDLabel(priv), pidW)
 		proc := tui.Fit(u.ProcessLabel(priv), procW)
 		if u.Primary == nil {
-			pid, proc = tui.Color(pid, tui.FgGray), tui.Color(proc, tui.FgGray)
+			pid, proc = tui.Color(pid, fgOverlay), tui.Color(proc, fgOverlay)
 		}
 		sb.WriteString("\n" + strings.Join([]string{tui.Fit(u.Type.String(), typeW), state, path, pid, proc,
 			tui.Fit(u.User, userW)}, " "))
@@ -171,7 +171,7 @@ func (a *App) renderUnixDetails(width int) string {
 	u := a.selectedUnix()
 	snap := a.model.Snapshot()
 	if u == nil || snap == nil {
-		return tui.Dim("nothing selected")
+		return dim("nothing selected")
 	}
 	var sb strings.Builder
 	const labelW = 9
@@ -181,14 +181,14 @@ func (a *App) renderUnixDetails(width int) string {
 		if !strings.Contains(v, "\x1b") {
 			lines = tui.WrapHanging(v, width-len(indent), "")
 		}
-		fmt.Fprintf(&sb, "  %s %s\n", tui.Dim(tui.PadRight(k, labelW)), lines[0])
+		fmt.Fprintf(&sb, "  %s %s\n", dim(tui.PadRight(k, labelW)), lines[0])
 		for _, l := range lines[1:] {
 			sb.WriteString(indent + l + "\n")
 		}
 	}
 	note := func(text string) {
 		for _, l := range tui.WrapHanging(text, width-len(indent), "") {
-			sb.WriteString(indent + tui.Dim(l) + "\n")
+			sb.WriteString(indent + dim(l) + "\n")
 		}
 	}
 	section := func(title string) {
@@ -208,17 +208,17 @@ func (a *App) renderUnixDetails(width int) string {
 		for _, l := range tui.WrapHanging("Warning: another line of /proc/net/unix has the same inode. Socket paths may "+
 			"contain newlines, which the kernel prints as they are, so one of these lines may be forged by a path "+
 			"to pass a socket off under another name. ss -x reads netlink and is not fooled.", width-2, "") {
-			sb.WriteString("  " + tui.Color(l, tui.FgYellow) + "\n")
+			sb.WriteString("  " + tui.Color(l, fgYellow) + "\n")
 		}
 	}
-	kv("Type", u.Type.String()+tui.Dim(" ("+u.Type.Netid()+" in ss)"))
+	kv("Type", u.Type.String()+dim(" ("+u.Type.Netid()+" in ss)"))
 	note(explain.UnixTypeHelp(u.Type))
 	kv("State", u.StateLabel())
 	note(explain.UnixStateHelp(&u.UnixSocket))
 	if u.Path != "" {
 		kv("Path", u.Path)
 	} else {
-		kv("Path", tui.Dim("(none)"))
+		kv("Path", dim("(none)"))
 	}
 	note(explain.UnixPathHelp(&u.UnixSocket))
 	if u.Path != "" && !u.Abstract() {
@@ -230,13 +230,13 @@ func (a *App) renderUnixDetails(width int) string {
 	switch {
 	case u.Primary == nil && !snap.Privileged:
 		section("Process")
-		sb.WriteString(tui.Color("  held by a process you cannot inspect. Rerun with sudo.", tui.FgYellow) + "\n")
+		sb.WriteString(tui.Color("  held by a process you cannot inspect. Rerun with sudo.", fgYellow) + "\n")
 	case u.Primary == nil:
 		section("Process")
-		sb.WriteString(tui.Dim("  no process holds it") + "\n")
+		sb.WriteString(dim("  no process holds it") + "\n")
 	case d == nil:
 		section(fmt.Sprintf("Process %s · PID %d", u.Primary.Comm, u.Primary.PID))
-		sb.WriteString(tui.Dim("  details unavailable") + "\n")
+		sb.WriteString(dim("  details unavailable") + "\n")
 	default:
 		in := detailsInput{proc: d, users: a.opts.Users, now: time.Now(), privileged: snap.Privileged, width: width, host: a.host, hz: a.hz}
 		writeProcess(&sb, kv, section, in)
@@ -246,7 +246,7 @@ func (a *App) renderUnixDetails(width int) string {
 		section(fmt.Sprintf("Shared by %d processes", len(u.Owners)))
 		for i, p := range u.Owners {
 			if i == maxListed {
-				sb.WriteString(tui.Dim(fmt.Sprintf("  … and %d more", len(u.Owners)-maxListed)) + "\n")
+				sb.WriteString(dim(fmt.Sprintf("  … and %d more", len(u.Owners)-maxListed)) + "\n")
 				break
 			}
 			sb.WriteString(fmt.Sprintf("  %-7d %s %s\n", p.PID, tui.Fit(orQ(p.Comm), 16), a.opts.Users.Name(p.UID)))
@@ -267,7 +267,7 @@ func (a *App) writeUnixAccess(kv func(k, v string), note func(string), u *invent
 		}
 	}
 	if !u.HostNetNS || !ownView {
-		kv("File", tui.Dim("in the process's own filesystem view (mount namespace)"))
+		kv("File", dim("in the process's own filesystem view (mount namespace)"))
 		note("The path is resolved inside the process's mount namespace (a container or sandbox), so portview cannot check it from here.")
 		return
 	}
@@ -276,17 +276,17 @@ func (a *App) writeUnixAccess(kv func(k, v string), note func(string), u *invent
 	acc := a.opts.UnixAccess(u.Path, os.Geteuid(), groups, a.opts.Users.Name, a.groupName)
 	switch {
 	case acc.Missing && !known:
-		kv("File", tui.Dim("not found from portview"))
+		kv("File", dim("not found from portview"))
 		note("It was deleted after the socket was bound (existing connections keep working, but nobody can connect by this name), " +
 			"or the process sees another filesystem (a sandbox); its namespaces need root to compare.")
 	case acc.Missing:
-		kv("File", tui.Color("deleted", tui.FgYellow))
+		kv("File", tui.Color("deleted", fgYellow))
 		note(acc.Text)
 	case acc.Mode != "":
 		kv("File", acc.Mode+" "+acc.Owner)
 		note(acc.Text)
 	default:
-		kv("File", tui.Dim("?"))
+		kv("File", dim("?"))
 		note(acc.Text)
 	}
 }

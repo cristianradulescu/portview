@@ -7,7 +7,7 @@ tool honnef.co/go/tools/cmd/staticcheck
 // gocui is lazygit's fork. It has not tagged a release since v0.3.0, so
 // it is pinned to a commit of its master branch (a pseudo-version).
 require (
-	github.com/cristianradulescu/gocuikit v0.0.0-20261214181503-268309499225
+	github.com/cristianradulescu/gocuikit v0.0.0-20261214205026-ed7aa4508790
 	github.com/jesseduffield/gocui v0.3.1-0.20260331125330-c81715e95462
 	github.com/rivo/uniseg v0.4.7 // indirect
 )

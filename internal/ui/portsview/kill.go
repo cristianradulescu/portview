@@ -68,7 +68,7 @@ func (a *App) openKill() error {
 	if a.tab != tabSockets {
 		// The details pane of another tab shows something else than the
 		// socket list's selection: never act on a socket that is not shown.
-		a.setFlash("x stops what holds a socket: pick one on the Sockets tab", tui.FgYellow)
+		a.setFlash("x stops what holds a socket: pick one on the Sockets tab", fgYellow)
 		return nil
 	}
 	e := a.model.Selected()
@@ -77,7 +77,7 @@ func (a *App) openKill() error {
 		return nil
 	}
 	if a.kill != nil && a.kill.waiting {
-		a.setFlash("an action is still running", tui.FgYellow)
+		a.setFlash("an action is still running", fgYellow)
 		return nil
 	}
 	a.endKill()
@@ -150,7 +150,7 @@ func (a *App) showConfirm(f *killFlow, sel int) error {
 	body := planBody(f)
 	title := " Stop " + p.Entry.Netid() + " " + sockets.FormatAddrPort(p.Entry.Local) + " "
 	if len(choices) == 0 {
-		body = append(body, "", tui.Dim("Nothing to stop here. Enter/Esc to close."))
+		body = append(body, "", dim("Nothing to stop here. Enter/Esc to close."))
 		if err := a.dialog.Open(title, body, nil, 0); err != nil {
 			return err
 		}
@@ -159,15 +159,15 @@ func (a *App) showConfirm(f *killFlow, sel int) error {
 		if err := a.dialog.Open(title, body, choices, sel); err != nil {
 			return err
 		}
-		a.dialog.Footer = []string{tui.Dim("j/k select · Enter confirm · 1-9 pick · Esc cancel")}
+		a.dialog.Footer = []string{dim("j/k select · Enter confirm · 1-9 pick · Esc cancel")}
 		if hasSignal {
-			sigColor := tui.FgYellow
+			sigColor := fgYellow
 			if f.sig == syscall.SIGKILL {
-				sigColor = tui.FgRed
+				sigColor = fgRed
 			}
 			a.dialog.Footer = []string{
-				tui.Dim("Signal ") + tui.Color(actions.SignalName(f.sig), sigColor, "1") + tui.Dim(": "+actions.SignalHelp(f.sig)),
-				tui.Dim("j/k select · Enter confirm · 1-9 pick · s change signal · Esc cancel"),
+				dim("Signal ") + tui.Color(actions.SignalName(f.sig), sigColor, "1") + dim(": "+actions.SignalHelp(f.sig)),
+				dim("j/k select · Enter confirm · 1-9 pick · s change signal · Esc cancel"),
 			}
 		}
 	}
@@ -180,13 +180,13 @@ func planBody(f *killFlow) []string {
 	p := f.plan
 	e := &p.Entry
 	var out []string
-	kv := func(k, v string) { out = append(out, tui.Dim(tui.PadRight(k, 10))+v) }
+	kv := func(k, v string) { out = append(out, dim(tui.PadRight(k, 10))+v) }
 
 	sock := e.Netid() + " " + tui.Color(sockets.FormatAddrPort(e.Local), exposureColor(e.Exposure))
 	if !e.Listening() {
 		sock += " → " + sockets.FormatAddrPort(e.Remote)
 	}
-	kv("Socket", sock+" "+e.State.String()+tui.Dim(" · "+exposureDescription(e.Exposure)))
+	kv("Socket", sock+" "+e.State.String()+dim(" · "+exposureDescription(e.Exposure)))
 
 	userW := 0
 	for _, o := range p.Owners {
@@ -194,7 +194,7 @@ func planBody(f *killFlow) []string {
 	}
 	for i, o := range p.Owners {
 		if i == maxDialogOwners {
-			kv("", tui.Dim(fmt.Sprintf("… and %d more", len(p.Owners)-maxDialogOwners)))
+			kv("", dim(fmt.Sprintf("… and %d more", len(p.Owners)-maxDialogOwners)))
 			break
 		}
 		k := ""
@@ -206,7 +206,7 @@ func planBody(f *killFlow) []string {
 		}
 		prefix := fmt.Sprintf("%-7d %s  ", o.PID, tui.PadRight(o.User, userW))
 		if o.Primary && len(p.Owners) > 1 {
-			prefix += tui.Color("primary ", tui.FgGreen)
+			prefix += tui.Color("primary ", fgGreen)
 		}
 		// Long commands wrap under themselves (up to 3 lines when few
 		// processes are listed), cut in the middle beyond that, so both
@@ -225,26 +225,26 @@ func planBody(f *killFlow) []string {
 	}
 
 	if u := p.Unit; u.Name != "" {
-		kv("Unit", tui.Color(u.String(), tui.FgMagenta)+tui.Dim(" (systemd service)"))
+		kv("Unit", tui.Color(u.String(), fgMauve)+dim(" (systemd service)"))
 		kv("", restartWarning(f.restart))
 	}
 	if c := p.Container; c != nil {
-		s := tui.Color(c.Label(), tui.FgCyan)
+		s := tui.Color(c.Label(), fgSky)
 		if c.Name != "" {
-			s += tui.Dim(" (" + c.ShortID() + ")")
+			s += dim(" (" + c.ShortID() + ")")
 		}
 		if c.Image != "" {
-			s += tui.Dim(" · " + c.Image)
+			s += dim(" · " + c.Image)
 		}
 		if c.Forward != nil {
-			s += tui.Dim(fmt.Sprintf(" · published port → %d/%s", c.Forward.ContainerPort, c.Forward.Proto))
+			s += dim(fmt.Sprintf(" · published port → %d/%s", c.Forward.ContainerPort, c.Forward.Proto))
 		}
 		kv("Container", s)
 	}
 	for _, n := range p.Notes {
 		out = append(out, "")
 		for _, l := range tui.WrapHanging(n, noteWidth, "") {
-			out = append(out, tui.Color(l, tui.FgYellow))
+			out = append(out, tui.Color(l, fgYellow))
 		}
 	}
 	return out
@@ -253,13 +253,13 @@ func planBody(f *killFlow) []string {
 func restartWarning(restart string) string {
 	switch restart {
 	case "":
-		return tui.Dim("systemd may restart a killed process (checking Restart=…)")
+		return dim("systemd may restart a killed process (checking Restart=…)")
 	case "?":
-		return tui.Color("systemd may restart a killed process", tui.FgYellow)
+		return tui.Color("systemd may restart a killed process", fgYellow)
 	case "no":
-		return tui.Dim("Restart=no: systemd will not restart a killed process")
+		return dim("Restart=no: systemd will not restart a killed process")
 	}
-	return tui.Color("Restart="+restart+": systemd may restart a killed process; systemctl stop keeps it down", tui.FgYellow)
+	return tui.Color("Restart="+restart+": systemd may restart a killed process; systemctl stop keeps it down", fgYellow)
 }
 
 // --- running options ---------------------------------------------------------
@@ -310,7 +310,7 @@ func (a *App) sendSignal(f *killFlow, owners []actions.Owner, sig syscall.Signal
 			return a.showError(f, "Could not send "+name, errors.Join(errs...))
 		}
 		a.endKill()
-		a.setFlash(fmt.Sprintf("%s already exited", pidList(owners)), tui.FgGreen)
+		a.setFlash(fmt.Sprintf("%s already exited", pidList(owners)), fgGreen)
 		return nil
 	}
 	for _, p := range f.procs {
@@ -357,16 +357,16 @@ func (a *App) waitExit(f *killFlow, sig syscall.Signal, grace time.Duration) err
 				a.endKill()
 				msg := fmt.Sprintf("PID %s exited after %s", actions.PIDs(procs), name)
 				if f.partial != "" {
-					a.setFlash(msg+"; not signalled: "+f.partial, tui.FgYellow)
+					a.setFlash(msg+"; not signalled: "+f.partial, fgYellow)
 				} else {
-					a.setFlash(msg, tui.FgGreen)
+					a.setFlash(msg, fgGreen)
 				}
 				return nil
 			}
 			f.procs = left
 			if sig == syscall.SIGKILL {
 				return a.showMessage(f, " Still running ", []string{
-					tui.Color(fmt.Sprintf("PID %s is still running after SIGKILL.", actions.PIDs(left)), tui.FgRed),
+					tui.Color(fmt.Sprintf("PID %s is still running after SIGKILL.", actions.PIDs(left)), fgRed),
 					"It is probably stuck in the kernel (uninterruptible sleep, state D)",
 					"and exits once the operation it waits for completes.",
 				})
@@ -389,11 +389,11 @@ func (a *App) showSurvivors(f *killFlow, sig syscall.Signal, waited time.Duratio
 	f.confirming = false
 	pids := actions.PIDs(f.procs)
 	body := []string{
-		tui.Color(fmt.Sprintf("PID %s is still running %s after %s.", pids, waited.Round(100*time.Millisecond), actions.SignalName(sig)), tui.FgYellow),
-		tui.Dim("SIGKILL cannot be caught: the process gets no chance to clean up."),
+		tui.Color(fmt.Sprintf("PID %s is still running %s after %s.", pids, waited.Round(100*time.Millisecond), actions.SignalName(sig)), fgYellow),
+		dim("SIGKILL cannot be caught: the process gets no chance to clean up."),
 	}
 	if f.plan.Unit.Name != "" {
-		body = append(body, tui.Dim("Its systemd unit may restart it; consider "+actions.SystemctlCommand(f.plan.Unit)+"."))
+		body = append(body, dim("Its systemd unit may restart it; consider "+actions.SystemctlCommand(f.plan.Unit)+"."))
 	}
 	if err := a.dialog.Open(" Still running ", body, []tui.Choice{
 		{Label: "SIGKILL PID " + pids, Danger: true, Commands: []string{commands.Kill(syscall.SIGKILL, procPIDs(f.procs)...)}, Handler: func() error {
@@ -409,7 +409,7 @@ func (a *App) showSurvivors(f *killFlow, sig syscall.Signal, waited time.Duratio
 	}, 0); err != nil {
 		return err
 	}
-	a.dialog.Footer = []string{tui.Dim("Enter confirm · Esc leave it running")}
+	a.dialog.Footer = []string{dim("Enter confirm · Esc leave it running")}
 	a.dialog.OnCancel = func() error { a.endKill(); return nil }
 	return nil
 }
@@ -435,7 +435,7 @@ func (a *App) runLong(f *killFlow, title, command string, logged commands.Op, op
 				if visible {
 					return a.showError(f, title+" failed", err)
 				}
-				a.setFlash(command+": "+errorText(err), tui.FgRed)
+				a.setFlash(command+": "+errorText(err), fgRed)
 				return nil
 			}
 			if visible {
@@ -446,7 +446,7 @@ func (a *App) runLong(f *killFlow, title, command string, logged commands.Op, op
 			if a.kill == f {
 				a.endKill()
 			}
-			a.setFlash(success, tui.FgGreen)
+			a.setFlash(success, fgGreen)
 			return nil
 		}
 	})
@@ -455,7 +455,7 @@ func (a *App) runLong(f *killFlow, title, command string, logged commands.Op, op
 
 func (a *App) showProgress(f *killFlow, msg, hint string) error {
 	f.waiting, f.confirming = true, false
-	if err := a.dialog.Open(" Working ", []string{msg, "", tui.Dim(hint)}, nil, 0); err != nil {
+	if err := a.dialog.Open(" Working ", []string{msg, "", dim(hint)}, nil, 0); err != nil {
 		return err
 	}
 	a.dialog.Busy = true
@@ -464,17 +464,17 @@ func (a *App) showProgress(f *killFlow, msg, hint string) error {
 }
 
 func (a *App) showError(f *killFlow, title string, err error) error {
-	lines := []string{tui.Color(title+":", tui.FgRed)}
+	lines := []string{tui.Color(title+":", fgRed)}
 	lines = append(lines, tui.WrapHanging(errorText(err), noteWidth, "  ")...)
 	if errors.Is(err, actions.ErrPermission) && !a.privileged() {
-		lines = append(lines, "", tui.Color("Rerun portview with sudo to do this.", tui.FgYellow))
+		lines = append(lines, "", tui.Color("Rerun portview with sudo to do this.", fgYellow))
 	}
 	return a.showMessage(f, " Error ", lines)
 }
 
 func (a *App) showMessage(f *killFlow, title string, lines []string) error {
 	f.waiting, f.confirming = false, false
-	if err := a.dialog.Open(title, append(lines, "", tui.Dim("Enter/Esc to close")), nil, 0); err != nil {
+	if err := a.dialog.Open(title, append(lines, "", dim("Enter/Esc to close")), nil, 0); err != nil {
 		return err
 	}
 	a.dialog.OnCancel = func() error { a.endKill(); return nil }
