@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/cristianradulescu/portview/internal/termsafe"
+	"github.com/cristianradulescu/gocuikit/termsafe"
 )
 
 // Details is what the details pane shows about one process. It is read on

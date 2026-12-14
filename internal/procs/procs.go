@@ -10,7 +10,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/cristianradulescu/portview/internal/termsafe"
+	"github.com/cristianradulescu/gocuikit/termsafe"
 )
 
 // Process is what a scan knows about one process. Info fields (Comm, PPID,

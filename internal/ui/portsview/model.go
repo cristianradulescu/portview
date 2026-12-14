@@ -1,8 +1,9 @@
 package portsview
 
 import (
+	tui "github.com/cristianradulescu/gocuikit"
+
 	"github.com/cristianradulescu/portview/internal/inventory"
-	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
 // Model is the UI state of the socket list, independent of gocui: the

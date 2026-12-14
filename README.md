@@ -414,6 +414,11 @@ request (`.github/workflows/ci.yml`).
 gocui is pinned to a commit of lazygit's fork, which has not tagged a
 release since v0.3.0; see the note in `go.mod`.
 
+The generic UI pieces (keybindings, dialogs, prompt, popups, text helpers)
+and the escaping of untrusted strings come from
+[gocuikit](https://github.com/cristianradulescu/gocuikit), shared with
+other tools built the same way and pinned in `go.mod` like any module.
+
 ## Layout
 
 ```
@@ -421,12 +426,10 @@ cmd/portview/          entry point and flags
 internal/sockets/      socket collection from /proc/<pid>/net/*, per network namespace
 internal/procs/        /proc scan: socket inode → PIDs, process details, systemd unit
 internal/docker/       minimal Docker API client over the unix socket (list, stop)
-internal/termsafe/     escaping of untrusted strings before they reach the terminal
 internal/inventory/    snapshot assembly, filtering, ordering, diff and selection
 internal/actions/      what to offer for a socket (Plan) and doing it: signals, systemctl stop, docker stop
 internal/commands/     the shell commands equivalent to what portview shows and does
 internal/explain/      the raw /proc/net line of a socket, field by field
-internal/ui/tui/       generic gocui building blocks
 internal/ui/portsview/ portview-specific panels and dialogs
 ```
 

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cristianradulescu/gocuikit/tuitest"
 	"github.com/jesseduffield/gocui"
 
 	"github.com/cristianradulescu/portview/internal/hostinfo"
@@ -103,21 +104,19 @@ func draw(t *testing.T, g *gocui.Gui) string {
 	return g.Snapshot()
 }
 
-// press invokes the handler bound to key on view, as gocui would.
+// press dispatches key as gocui would (tuitest.Press), after checking that
+// view has the focus, so a test cannot press a key in a view the user could
+// not be in.
 func press(t *testing.T, a *App, view string, key any) error {
 	t.Helper()
-	for _, b := range a.keys.Bindings() {
-		if b.View != view && b.View != "" {
-			continue
-		}
-		for _, k := range b.Keys {
-			if k == key {
-				return b.Handler()
-			}
-		}
+	cur := ""
+	if v := a.g.CurrentView(); v != nil {
+		cur = v.Name()
 	}
-	t.Fatalf("no binding for %v on %q", key, view)
-	return nil
+	if cur != view {
+		t.Fatalf("pressing %v in %q, but %q has the focus", key, view, cur)
+	}
+	return tuitest.Press(t, a.g, &a.keys, key)
 }
 
 func TestAppRendersAndFilters(t *testing.T) {

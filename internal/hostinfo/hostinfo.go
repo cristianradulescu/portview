@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cristianradulescu/portview/internal/termsafe"
+	"github.com/cristianradulescu/gocuikit/termsafe"
 )
 
 // Info is read once per refresh.

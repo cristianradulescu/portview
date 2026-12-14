@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"strings"
 
+	tui "github.com/cristianradulescu/gocuikit"
+
 	"github.com/cristianradulescu/portview/internal/commands"
 	"github.com/cristianradulescu/portview/internal/explain"
 	"github.com/cristianradulescu/portview/internal/inventory"
 	"github.com/cristianradulescu/portview/internal/procs"
 	"github.com/cristianradulescu/portview/internal/sockets"
-	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
 // inspectWidth caps the width of the inspect popup's text.
@@ -54,8 +55,7 @@ func (a *App) openInspect() error {
 		title = fmt.Sprintf("%s %s → %s %s", e.Netid(), sockets.FormatAddrPort(e.Local), sockets.FormatAddrPort(e.Remote), e.State)
 	}
 	maxX, _ := a.g.Size()
-	a.inspect.Open(renderInspect(title, r, err, commands.RawLine(e, leader), min(inspectWidth, maxX-6)))
-	return a.layout(a.g)
+	return a.inspect.Open(renderInspect(title, r, err, commands.RawLine(e, leader), min(inspectWidth, maxX-6)))
 }
 
 // renderInspect lays out a report: the raw lines, then each field with

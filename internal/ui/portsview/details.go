@@ -8,12 +8,13 @@ import (
 	"strings"
 	"time"
 
+	tui "github.com/cristianradulescu/gocuikit"
+
 	"github.com/cristianradulescu/portview/internal/explain"
 	"github.com/cristianradulescu/portview/internal/hostinfo"
 	"github.com/cristianradulescu/portview/internal/inventory"
 	"github.com/cristianradulescu/portview/internal/procs"
 	"github.com/cristianradulescu/portview/internal/sockets"
-	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
 // maxListed caps the "other owners" and "other sockets" lists.

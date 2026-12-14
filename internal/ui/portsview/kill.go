@@ -9,10 +9,11 @@ import (
 	"syscall"
 	"time"
 
+	tui "github.com/cristianradulescu/gocuikit"
+
 	"github.com/cristianradulescu/portview/internal/actions"
 	"github.com/cristianradulescu/portview/internal/commands"
 	"github.com/cristianradulescu/portview/internal/sockets"
-	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
 const (
@@ -89,7 +90,9 @@ func (a *App) openKill() error {
 	})
 	f := &killFlow{plan: plan, sig: syscall.SIGTERM}
 	a.kill = f
-	a.showConfirm(f, plan.Default)
+	if err := a.showConfirm(f, plan.Default); err != nil {
+		return err
+	}
 
 	if plan.Unit.Name != "" {
 		u := plan.Unit
@@ -106,12 +109,11 @@ func (a *App) openKill() error {
 				if err != nil || restart == "" {
 					f.restart = "?"
 				}
-				a.showConfirm(f, a.dialog.Selected())
-				return nil
+				return a.showConfirm(f, a.dialog.Selected())
 			}
 		})
 	}
-	return a.layout(a.g)
+	return nil
 }
 
 // endKill releases the current flow, if any.
@@ -129,11 +131,10 @@ func (a *App) cycleSignal() error {
 		return nil
 	}
 	f.sig = actions.NextSignal(f.sig)
-	a.showConfirm(f, a.dialog.Selected())
-	return nil
+	return a.showConfirm(f, a.dialog.Selected())
 }
 
-func (a *App) showConfirm(f *killFlow, sel int) {
+func (a *App) showConfirm(f *killFlow, sel int) error {
 	p := f.plan
 	f.confirming = true
 	choices := make([]tui.Choice, 0, len(p.Options)+1)
@@ -150,10 +151,14 @@ func (a *App) showConfirm(f *killFlow, sel int) {
 	title := " Stop " + p.Entry.Netid() + " " + sockets.FormatAddrPort(p.Entry.Local) + " "
 	if len(choices) == 0 {
 		body = append(body, "", tui.Dim("Nothing to stop here. Enter/Esc to close."))
-		a.dialog.Open(title, body, nil, 0)
+		if err := a.dialog.Open(title, body, nil, 0); err != nil {
+			return err
+		}
 	} else {
 		choices = append(choices, tui.Choice{Label: "Cancel", Handler: func() error { a.endKill(); return nil }})
-		a.dialog.Open(title, body, choices, sel)
+		if err := a.dialog.Open(title, body, choices, sel); err != nil {
+			return err
+		}
 		a.dialog.Footer = []string{tui.Dim("j/k select · Enter confirm · 1-9 pick · Esc cancel")}
 		if hasSignal {
 			sigColor := tui.FgYellow
@@ -167,6 +172,7 @@ func (a *App) showConfirm(f *killFlow, sel int) {
 		}
 	}
 	a.dialog.OnCancel = func() error { a.endKill(); return nil }
+	return nil
 }
 
 // planBody describes the socket and what holds it.
@@ -327,8 +333,10 @@ func (a *App) sendSignal(f *killFlow, owners []actions.Owner, sig syscall.Signal
 // waitExit waits up to grace for f.procs to exit after sig.
 func (a *App) waitExit(f *killFlow, sig syscall.Signal, grace time.Duration) error {
 	name := actions.SignalName(sig)
-	a.showProgress(f, fmt.Sprintf("Sent %s to PID %s; waiting up to %s for it to exit…",
-		name, actions.PIDs(f.procs), grace), "Esc stops waiting")
+	if err := a.showProgress(f, fmt.Sprintf("Sent %s to PID %s; waiting up to %s for it to exit…",
+		name, actions.PIDs(f.procs), grace), "Esc stops waiting"); err != nil {
+		return err
+	}
 	ctx, cancel := context.WithCancel(a.ctx)
 	f.cancel = cancel
 	procs := f.procs
@@ -343,7 +351,9 @@ func (a *App) waitExit(f *killFlow, sig syscall.Signal, grace time.Duration) err
 			f.waiting = false
 			a.requestRefresh()
 			if len(left) == 0 {
-				a.closeDialog()
+				if err := a.closeDialog(); err != nil {
+					return err
+				}
 				a.endKill()
 				msg := fmt.Sprintf("PID %s exited after %s", actions.PIDs(procs), name)
 				if f.partial != "" {
@@ -355,15 +365,13 @@ func (a *App) waitExit(f *killFlow, sig syscall.Signal, grace time.Duration) err
 			}
 			f.procs = left
 			if sig == syscall.SIGKILL {
-				a.showMessage(f, " Still running ", []string{
+				return a.showMessage(f, " Still running ", []string{
 					tui.Color(fmt.Sprintf("PID %s is still running after SIGKILL.", actions.PIDs(left)), tui.FgRed),
 					"It is probably stuck in the kernel (uninterruptible sleep, state D)",
 					"and exits once the operation it waits for completes.",
 				})
-				return nil
 			}
-			a.showSurvivors(f, sig, grace)
-			return nil
+			return a.showSurvivors(f, sig, grace)
 		}
 	})
 	return nil
@@ -377,7 +385,7 @@ func (a *App) graceFor(d time.Duration) time.Duration {
 	return d
 }
 
-func (a *App) showSurvivors(f *killFlow, sig syscall.Signal, waited time.Duration) {
+func (a *App) showSurvivors(f *killFlow, sig syscall.Signal, waited time.Duration) error {
 	f.confirming = false
 	pids := actions.PIDs(f.procs)
 	body := []string{
@@ -387,7 +395,7 @@ func (a *App) showSurvivors(f *killFlow, sig syscall.Signal, waited time.Duratio
 	if f.plan.Unit.Name != "" {
 		body = append(body, tui.Dim("Its systemd unit may restart it; consider "+actions.SystemctlCommand(f.plan.Unit)+"."))
 	}
-	a.dialog.Open(" Still running ", body, []tui.Choice{
+	if err := a.dialog.Open(" Still running ", body, []tui.Choice{
 		{Label: "SIGKILL PID " + pids, Danger: true, Commands: []string{commands.Kill(syscall.SIGKILL, procPIDs(f.procs)...)}, Handler: func() error {
 			_, err := actions.SignalAll(f.procs, syscall.SIGKILL)
 			a.logSignal(syscall.SIGKILL, f.procs, err)
@@ -398,15 +406,20 @@ func (a *App) showSurvivors(f *killFlow, sig syscall.Signal, waited time.Duratio
 		}},
 		{Label: "Wait 2s more", Handler: func() error { return a.waitExit(f, sig, termGrace) }},
 		{Label: "Leave it running", Handler: func() error { a.endKill(); return nil }},
-	}, 0)
+	}, 0); err != nil {
+		return err
+	}
 	a.dialog.Footer = []string{tui.Dim("Enter confirm · Esc leave it running")}
 	a.dialog.OnCancel = func() error { a.endKill(); return nil }
+	return nil
 }
 
 // runLong runs a systemctl/docker stop in the background. Esc hides the
 // progress dialog; the result then shows in the status bar.
 func (a *App) runLong(f *killFlow, title, command string, logged commands.Op, op func(context.Context) error, success string) error {
-	a.showProgress(f, "Running "+command+"…", "Esc hides this; the result shows in the status bar")
+	if err := a.showProgress(f, "Running "+command+"…", "Esc hides this; the result shows in the status bar"); err != nil {
+		return err
+	}
 	a.dialog.OnCancel = nil // keep the flow: the operation continues
 	a.async(func() func() error {
 		ctx, cancel := context.WithTimeout(a.ctx, longOpTimeout)
@@ -426,7 +439,9 @@ func (a *App) runLong(f *killFlow, title, command string, logged commands.Op, op
 				return nil
 			}
 			if visible {
-				a.closeDialog()
+				if err := a.closeDialog(); err != nil {
+					return err
+				}
 			}
 			if a.kill == f {
 				a.endKill()
@@ -438,11 +453,14 @@ func (a *App) runLong(f *killFlow, title, command string, logged commands.Op, op
 	return nil
 }
 
-func (a *App) showProgress(f *killFlow, msg, hint string) {
+func (a *App) showProgress(f *killFlow, msg, hint string) error {
 	f.waiting, f.confirming = true, false
-	a.dialog.Open(" Working ", []string{msg, "", tui.Dim(hint)}, nil, 0)
+	if err := a.dialog.Open(" Working ", []string{msg, "", tui.Dim(hint)}, nil, 0); err != nil {
+		return err
+	}
 	a.dialog.Busy = true
 	a.dialog.OnCancel = func() error { a.endKill(); return nil }
+	return nil
 }
 
 func (a *App) showError(f *killFlow, title string, err error) error {
@@ -451,21 +469,20 @@ func (a *App) showError(f *killFlow, title string, err error) error {
 	if errors.Is(err, actions.ErrPermission) && !a.privileged() {
 		lines = append(lines, "", tui.Color("Rerun portview with sudo to do this.", tui.FgYellow))
 	}
-	a.showMessage(f, " Error ", lines)
+	return a.showMessage(f, " Error ", lines)
+}
+
+func (a *App) showMessage(f *killFlow, title string, lines []string) error {
+	f.waiting, f.confirming = false, false
+	if err := a.dialog.Open(title, append(lines, "", tui.Dim("Enter/Esc to close")), nil, 0); err != nil {
+		return err
+	}
+	a.dialog.OnCancel = func() error { a.endKill(); return nil }
 	return nil
 }
 
-func (a *App) showMessage(f *killFlow, title string, lines []string) {
-	f.waiting, f.confirming = false, false
-	a.dialog.Open(title, append(lines, "", tui.Dim("Enter/Esc to close")), nil, 0)
-	a.dialog.OnCancel = func() error { a.endKill(); return nil }
-}
-
-func (a *App) closeDialog() {
-	if a.dialog.Active() {
-		_ = a.dialog.Close(a.g, viewList)
-	}
-}
+// closeDialog closes the dialog if it is open.
+func (a *App) closeDialog() error { return a.dialog.Close() }
 
 func (a *App) privileged() bool {
 	snap := a.model.Snapshot()

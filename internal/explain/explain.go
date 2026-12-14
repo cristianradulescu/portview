@@ -17,8 +17,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/cristianradulescu/gocuikit/termsafe"
+
 	"github.com/cristianradulescu/portview/internal/sockets"
-	"github.com/cristianradulescu/portview/internal/termsafe"
 )
 
 // Field is one decoded field of a raw line.

@@ -4,10 +4,10 @@ import (
 	"strings"
 	"testing"
 
+	tui "github.com/cristianradulescu/gocuikit"
 	"github.com/jesseduffield/gocui"
 
 	"github.com/cristianradulescu/portview/internal/sockets"
-	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
 // viewText is a view's whole content (not just the visible part), without

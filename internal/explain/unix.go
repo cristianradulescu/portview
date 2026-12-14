@@ -10,8 +10,9 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/cristianradulescu/gocuikit/termsafe"
+
 	"github.com/cristianradulescu/portview/internal/sockets"
-	"github.com/cristianradulescu/portview/internal/termsafe"
 )
 
 // UnixTypeHelp says what a Unix socket type is.

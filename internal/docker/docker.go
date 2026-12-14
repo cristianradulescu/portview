@@ -25,7 +25,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/cristianradulescu/portview/internal/termsafe"
+	"github.com/cristianradulescu/gocuikit/termsafe"
 )
 
 // DefaultSocket is where dockerd listens by default.

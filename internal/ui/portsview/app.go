@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	tui "github.com/cristianradulescu/gocuikit"
 	"github.com/jesseduffield/gocui"
 
 	"github.com/cristianradulescu/portview/internal/actions"
@@ -14,7 +15,6 @@ import (
 	"github.com/cristianradulescu/portview/internal/inventory"
 	"github.com/cristianradulescu/portview/internal/procs"
 	"github.com/cristianradulescu/portview/internal/sockets"
-	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
 // View names.
@@ -87,6 +87,7 @@ type App struct {
 	model *Model
 	keys  tui.Keymap
 
+	stack   *tui.Stack
 	prompt  *tui.Prompt
 	help    *tui.Popup
 	inspect *tui.Popup
@@ -96,7 +97,7 @@ type App struct {
 	ctx context.Context
 	// async runs work off the UI goroutine and its result (a function)
 	// back on it. Tests replace it to run synchronously.
-	async func(work func() func() error)
+	async tui.Background
 	// kill is the kill action in progress, if any.
 	kill *killFlow
 	// graceScale shortens the SIGTERM/SIGKILL waits in tests.
@@ -200,31 +201,34 @@ func newApp(g *gocui.Gui, opts Options) (*App, error) {
 		details:    make(map[int]detailsResult),
 		refreshReq: make(chan struct{}, 1),
 		ctx:        context.Background(),
-		dialog:     &tui.Dialog{Name: viewDialog},
 		log:        newCommandLog(),
 		hz:         procs.Scanner{}.ClockTicks(),
 		ev:         newEventLog(),
 		ux:         newUnixList(),
 	}
-	a.async = func(work func() func() error) {
-		go func() {
-			done := work()
-			g.Update(func(*gocui.Gui) error { return done() })
-		}()
-	}
+	a.async = tui.NewBackground(g)
+	// Popups go on one stack: Keymap.Modal keeps global keys from acting
+	// behind them, and closing one returns the focus to where it was.
+	a.stack = tui.NewStack(g)
+	a.keys.Modal = a.stack.Active
+	a.dialog = &tui.Dialog{Name: viewDialog, Stack: a.stack}
 	a.prompt = &tui.Prompt{
+		Stack: a.stack,
+		// Just above the bottom edge of the list panel.
+		Place: func(maxX, maxY int) tui.Rect {
+			return tui.Rect{X0: 0, Y0: maxY - 4, X1: listRight(maxX), Y1: maxY - 2}
+		},
 		Name:     viewFilter,
 		Title:    " Filter: port, address, process, PID, user · Enter apply · Esc clear ",
 		OnChange: a.setFilterText,
-		OnSubmit: func(string) error { return a.prompt.Close(g, viewList) },
+		OnSubmit: func(string) error { return a.prompt.Close() },
 		OnCancel: func() error {
 			a.setFilterText("")
-			return a.prompt.Close(g, viewList)
+			return a.prompt.Close()
 		},
 	}
-	a.help = &tui.Popup{Name: viewHelp, Title: " Help · Esc to close "}
-	a.inspect = &tui.Popup{Name: viewInspect, Title: " Kernel view · j/k scroll · Esc to close "}
-	a.dialog.Relayout = func() error { return a.layout(g) }
+	a.help = &tui.Popup{Name: viewHelp, Title: " Help · Esc to close ", Stack: a.stack}
+	a.inspect = &tui.Popup{Name: viewInspect, Title: " Kernel view · j/k scroll · Esc to close ", Stack: a.stack}
 
 	g.Highlight = true
 	g.SelFrameColor = gocui.ColorGreen
@@ -319,11 +323,8 @@ func (a *App) layout(g *gocui.Gui) error {
 		return nil
 	}
 	bottom := maxY - 2
-	listX1 := maxX - 1
+	listX1 := listRight(maxX)
 	showDetails := maxX >= detailsMinScreen
-	if showDetails {
-		listX1 = maxX - min(64, maxX*2/5) - 1
-	}
 
 	// The left panel shows one tab; only that tab's view exists.
 	left := tabViews[a.tab]
@@ -430,16 +431,16 @@ func (a *App) layout(g *gocui.Gui) error {
 	}
 	status.WriteString(tui.JoinStatus(statusText, a.keys.Hints(focus), maxX-1))
 
-	if err := a.prompt.Layout(g, tui.Rect{X0: 0, Y0: bottom - 2, X1: listX1, Y1: bottom}); err != nil {
-		return err
+	return a.stack.Layout(g)
+}
+
+// listRight is the right edge of the list panel on a screen maxX wide: the
+// details pane takes the rest when the screen is wide enough for it.
+func listRight(maxX int) int {
+	if maxX >= detailsMinScreen {
+		return maxX - min(64, maxX*2/5) - 1
 	}
-	if err := a.help.Layout(g); err != nil {
-		return err
-	}
-	if err := a.inspect.Layout(g); err != nil {
-		return err
-	}
-	return a.dialog.Layout(g)
+	return maxX - 1
 }
 
 func (a *App) renderList(v *gocui.View) {
@@ -554,14 +555,9 @@ func (a *App) toggleFamily(fam sockets.Family) {
 }
 
 func (a *App) openFilter() error {
-	a.prompt.Open(a.model.Filter().Text)
-	// Lay out now rather than on the next flush: gocui handles all queued
-	// key events before flushing, and keys typed right after "/" must
-	// already reach the prompt.
-	return a.layout(a.g)
+	return a.prompt.Open(a.model.Filter().Text)
 }
 
 func (a *App) openHelp() error {
-	a.help.Open(helpText(&a.keys))
-	return a.layout(a.g)
+	return a.help.Open(helpText(&a.keys))
 }

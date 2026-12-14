@@ -1,6 +1,7 @@
 package portsview
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -104,7 +105,7 @@ func TestUnixTab(t *testing.T) {
 	}
 	// The IP-only keys do nothing here.
 	for _, b := range a.keys.Bindings() {
-		if b.View == viewUnix && len(b.Keys) > 0 && (b.Keys[0] == 't' || b.Keys[0] == '4') {
+		if slices.Equal(b.Views, []string{viewUnix}) && len(b.Keys) > 0 && (b.Keys[0] == 't' || b.Keys[0] == '4') {
 			t.Errorf("IP-only key %v bound on the Unix tab", b.Keys[0])
 		}
 	}

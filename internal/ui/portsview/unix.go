@@ -9,14 +9,14 @@ import (
 	"strings"
 	"time"
 
+	tui "github.com/cristianradulescu/gocuikit"
+	"github.com/cristianradulescu/gocuikit/termsafe"
 	"github.com/jesseduffield/gocui"
 
 	"github.com/cristianradulescu/portview/internal/commands"
 	"github.com/cristianradulescu/portview/internal/explain"
 	"github.com/cristianradulescu/portview/internal/inventory"
 	"github.com/cristianradulescu/portview/internal/procs"
-	"github.com/cristianradulescu/portview/internal/termsafe"
-	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
 // unixKey identifies a Unix socket across refreshes. Sockets without a file
@@ -345,6 +345,5 @@ func (a *App) openInspectUnix() error {
 	title := fmt.Sprintf("%s %s %s", u.Type.Netid(), name, u.StateLabel())
 	a.logOps(commands.Op{Desc: "raw kernel line of Unix socket " + name, Cmd: cmd, Err: err})
 	maxX, _ := a.g.Size()
-	a.inspect.Open(renderInspect(title, r, err, cmd, min(inspectWidth, maxX-6)))
-	return a.layout(a.g)
+	return a.inspect.Open(renderInspect(title, r, err, cmd, min(inspectWidth, maxX-6)))
 }

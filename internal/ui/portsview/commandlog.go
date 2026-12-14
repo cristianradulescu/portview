@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"strings"
 
+	tui "github.com/cristianradulescu/gocuikit"
 	"github.com/jesseduffield/gocui"
 
 	"github.com/cristianradulescu/portview/internal/commands"
 	"github.com/cristianradulescu/portview/internal/inventory"
-	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
 // maxLog caps the command log.
@@ -199,9 +199,11 @@ func (a *App) openCopy() error {
 		}}
 	}
 	a.endKill() // the dialog is shared with the kill action
-	a.dialog.Open(" Copy a command ", nil, choices, 0)
+	if err := a.dialog.Open(" Copy a command ", nil, choices, 0); err != nil {
+		return err
+	}
 	a.dialog.Footer = []string{tui.Dim("j/k select · Enter copy · 1-9 pick · Esc cancel")}
-	return a.layout(a.g)
+	return nil
 }
 
 func (a *App) copyText(text string) {

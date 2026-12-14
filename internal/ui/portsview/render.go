@@ -5,9 +5,10 @@ import (
 	"strings"
 	"time"
 
+	tui "github.com/cristianradulescu/gocuikit"
+
 	"github.com/cristianradulescu/portview/internal/inventory"
 	"github.com/cristianradulescu/portview/internal/sockets"
-	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
 type column struct {

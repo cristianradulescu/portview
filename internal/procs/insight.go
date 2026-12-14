@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/cristianradulescu/portview/internal/termsafe"
+	"github.com/cristianradulescu/gocuikit/termsafe"
 )
 
 // ProcRef names a process.

@@ -3,7 +3,7 @@ package procs
 import (
 	"strings"
 
-	"github.com/cristianradulescu/portview/internal/termsafe"
+	"github.com/cristianradulescu/gocuikit/termsafe"
 )
 
 // Unit is the systemd unit a process belongs to, derived from its cgroup.

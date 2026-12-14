@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The generic UI building blocks (`internal/ui/tui`) and the escaping of
+  untrusted strings (`internal/termsafe`) moved to the shared gocuikit
+  library.
+- Closing a dialog or popup returns to the pane it was opened from (it
+  used to always return to the socket list).
 - `/etc/services` is parsed again only when the file changes, not on every
   refresh.
 - `go.mod` asks for Go 1.26, as the README says, not a specific patch

@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
+	tui "github.com/cristianradulescu/gocuikit"
 	"github.com/jesseduffield/gocui"
 
 	"github.com/cristianradulescu/portview/internal/commands"
 	"github.com/cristianradulescu/portview/internal/inventory"
 	"github.com/cristianradulescu/portview/internal/sockets"
-	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
 // Tabs of the left panel.
@@ -190,7 +190,7 @@ func (a *App) switchTab(tab int) error {
 
 // cycleTab moves to the next (delta 1) or previous (-1) tab.
 func (a *App) cycleTab(delta int) error {
-	if a.dialog.Active() || a.help.Active() || a.inspect.Active() || a.prompt.Active() {
+	if a.stack.Active() {
 		return nil // the tab must not change underneath what is open
 	}
 	return a.switchTab((a.tab + delta + numTabs) % numTabs)

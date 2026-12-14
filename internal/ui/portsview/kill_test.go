@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
+	tui "github.com/cristianradulescu/gocuikit"
 	"github.com/jesseduffield/gocui"
 
 	"github.com/cristianradulescu/portview/internal/actions"
 	"github.com/cristianradulescu/portview/internal/inventory"
 	"github.com/cristianradulescu/portview/internal/procs"
 	"github.com/cristianradulescu/portview/internal/sockets"
-	"github.com/cristianradulescu/portview/internal/ui/tui"
 )
 
 type fakeProc struct {

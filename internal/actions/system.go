@@ -9,10 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/cristianradulescu/gocuikit/termsafe"
+
 	"github.com/cristianradulescu/portview/internal/docker"
 	"github.com/cristianradulescu/portview/internal/inventory"
 	"github.com/cristianradulescu/portview/internal/procs"
-	"github.com/cristianradulescu/portview/internal/termsafe"
 )
 
 // Runner carries out actions. System is the real implementation; the UI
