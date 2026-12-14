@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+Fixes from a review, Kubernetes containers under containerd and CRI-O,
+and the generic UI pieces moved to the shared gocuikit library.
+
 ### Added
 
 - Containers of Kubernetes pods under containerd and CRI-O are recognised
@@ -185,7 +190,8 @@ First release.
 - `systemctl` runs with `--no-ask-password` and never prompts on the
   terminal.
 
-[Unreleased]: https://github.com/cristianradulescu/portview/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/cristianradulescu/portview/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/cristianradulescu/portview/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cristianradulescu/portview/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/cristianradulescu/portview/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/cristianradulescu/portview/releases/tag/v0.1.0
